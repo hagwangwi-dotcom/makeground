@@ -1,0 +1,1 @@
+{"name":"makeground-class-server","version":"1.0.0","private":true,"scripts":{"start":"node server.js"},"engines":{"node":">=18"},"dependencies":{"selfsigned":"2.4.1","ws":"8.18.0"}}

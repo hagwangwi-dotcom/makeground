@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Makeground</title>
+<meta name="claude:search" content="브라우저에서 3D 세상을 만드는 공작소. 모델을 끌어다 놓고, 색과 크기를 바꾸고, 블록 코딩으로 움직임과 퀴즈를 넣은 뒤 직접 걸어 다니며 체험한다. 롤러코스터와 워터슬라이드 코스를 직접 설계해 타 보고, 테마파크를 자동으로 짓고, 방 코드로 여럿이 함께 편집하며, VR과 AR로 본다. 흰색과 짙은 회색의 차분한 3D 작업 화면, 모델 선반으로 이루어진 3D 월드 빌더, 블록 코딩 교육 도구.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1c1e);--ink:light-dark(#17181a,#ececee);--mut:light-dark(#62656b,#a0a3a9);--line:light-dark(#dfe0e3,#34363a);--soft:light-dark(#f3f3f4,#282a2d);--hov:light-dark(#e6e7e9,#36383c);--go:#1f5fd0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}h2{text-wrap:balance}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;display:grid;grid-template:56px minmax(0,1fr)/232px minmax(0,1fr) auto}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;border-radius:6px;min-height:40px;padding:0 12px;white-space:nowrap}
+button:disabled{opacity:.35;cursor:default}:focus-visible{outline:3px solid var(--go);outline-offset:1px}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 9px;width:100%}
+input[type=color]{padding:2px;height:38px}input[type=checkbox]{width:20px;height:20px;accent-color:var(--go)}input[type=range]{padding:0;accent-color:var(--go)}
+[hidden]{display:none!important}.on{background:var(--ink)!important;color:var(--bg)!important}
+@media(pointer:coarse){input,select,textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{grid-column:1/-1;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 12px}
+header h1{font:600 18px/1 "IBM Plex Sans KR",sans-serif;margin:0 10px 0 2px;white-space:nowrap;flex:none}
+#title{background:transparent;border-color:transparent;width:220px;flex:0 1 220px;font-weight:500;color:var(--ink)}
+header button:hover:not(:disabled){background:#0001}header i{flex:1}#play{background:var(--go);color:#fff;font-weight:600;padding:0 20px}#play:hover{background:#174da9!important}
+header svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<header><h1>Makeground</h1><input id="title" aria-label="작품 이름" maxlength="40">
+<button id="bare" aria-pressed="false" aria-label="메뉴 모두 숨기기" title="메뉴 모두 숨기기 (\)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M16 5v14"/></svg></button><button id="undo" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button>
+<button id="redo" aria-label="다시 하기" title="다시 하기 (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12h3"/></svg></button>
+<span id="saved" role="status"></span><i></i><button id="help">도움말</button><button id="room">방 만들기 · 입장</button><button id="works">내 작품</button><button id="save">저장</button><button id="play">체험하기</button></header>
+<style>
+#shelf{border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--bg)}
+#shelf>input{margin:10px 10px 8px;width:auto}#cats{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 8px}
+#cats button,.chips button{min-height:34px;padding:0 10px;background:var(--soft);font-size:14px}
+#items{overflow:auto;flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:2px 10px 12px;align-content:start;grid-auto-rows:max-content}
+.it{background:none;border:1px solid var(--line);padding:4px;height:auto;font-size:14px;touch-action:pan-y;user-select:none;-webkit-user-select:none}.it:hover{background:var(--hov);color:var(--ink)}
+.it img{width:76px;height:76px;display:block;margin:auto;pointer-events:none}
+#ghost{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-50%);opacity:.9}
+</style>
+<aside id="shelf" aria-label="모델 선반"><input id="find" type="search" placeholder="모델 찾기" aria-label="모델 찾기"><div id="cats"></div><div id="items"></div></aside>
+<style>
+#view{position:relative;overflow:hidden;background:#bfe6fa}#view canvas{display:block;width:100%;height:100%;touch-action:none;outline:0}
+.bar{position:absolute;display:flex;gap:2px;background:var(--bg);border-radius:8px;padding:3px;border:1px solid var(--line);box-shadow:0 1px 3px #0002;max-width:calc(100% - 20px);overflow-x:auto}.bar button{padding:0 11px;font-size:14px;flex:none}.bar button:hover:not(.on){background:var(--soft)}
+#tools{left:50%;bottom:12px;transform:translateX(-50%)}#stabs{left:10px;top:10px}#open{right:10px;top:10px}
+#hint{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:#17181ae0;color:#fff;border-radius:6px;padding:7px 14px;font-size:14px;width:max-content;max-width:calc(100% - 24px);text-align:center;pointer-events:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}.say{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#22252e;border-radius:8px;padding:8px 14px;font-weight:500;max-width:240px;width:max-content;box-shadow:0 3px 12px #0004;white-space:pre-wrap}.say:after{content:"";position:absolute;left:50%;top:100%;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+#hud{position:absolute;inset:0;pointer-events:none}#hud>*{pointer-events:auto}#score{position:absolute;left:12px;top:12px;background:var(--hov);color:var(--ink);border-radius:8px;padding:6px 16px;font:600 18px/1.35 "IBM Plex Sans KR",sans-serif}
+#ptools{right:12px;top:12px}#note{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:var(--go);color:#fff;font:600 21px/1.3 "IBM Plex Sans KR",sans-serif;border-radius:8px;padding:12px 26px;text-align:center;width:max-content;max-width:86%;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:26px;width:116px;height:116px;border-radius:50%;background:#fff5;border:2px solid #fff9;touch-action:none}#stick b{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:#fff}
+#down{position:absolute;right:112px;bottom:34px;width:66px;height:66px;border-radius:50%;background:#fffc;color:#17181a;font-weight:600;padding:0}#jump,#down{touch-action:none;user-select:none;-webkit-user-select:none}#alt{position:absolute;left:12px;bottom:172px;background:#17181ae0;color:#fff;border-radius:6px;padding:4px 10px;font-size:14px;font-weight:500}
+#jump{position:absolute;right:26px;bottom:46px;width:76px;height:76px;border-radius:50%;background:#fffc;color:#22252e;font-weight:600}
+#how{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#17181ae0;color:#fff;border-radius:6px;padding:6px 14px;font-size:14px;width:max-content;max-width:70%;text-align:center}
+#view #map{position:absolute;left:12px;bottom:14px;width:150px;height:150px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #0004;cursor:pointer}@media(pointer:coarse){#view #map{bottom:auto;top:62px;width:104px;height:104px}#alt{bottom:auto;top:222px}}
+#off{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--go);color:#fff;font-weight:600;padding:0 22px}#xout{display:none;position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#fffc;color:#22252e}.xr #xout{display:block}.xr #ptools,.xr #jump,.xr #stick,.xr #off{display:none}#camv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.see #view canvas{position:relative}.see #view{background:none}
+#quiz{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--bg);border-radius:10px;padding:20px;width:min(360px,90%);display:grid;gap:8px;box-shadow:0 8px 40px #0006}#quiz p{margin:0 0 6px;font:600 18px/1.35 "IBM Plex Sans KR",sans-serif;text-align:center}#quiz button{background:var(--soft);min-height:48px;white-space:normal}#quiz button:hover{background:var(--hov);color:var(--ink)}
+.edge{position:absolute;z-index:3;top:50%;transform:translateY(-50%);width:22px;height:64px;min-height:0;padding:0;background:var(--bg);border:1px solid var(--line);display:grid;place-content:center}.edge:hover{background:var(--hov)}.edge svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#hL{left:-1px;border-radius:0 8px 8px 0}#hR{right:-1px;border-radius:8px 0 0 8px}#hR svg,.noL #hL svg{transform:rotate(180deg)}.noR #hR svg{transform:none}
+.noL #shelf{display:none}body.noL{grid-template-columns:0 minmax(0,1fr) auto}.bare .bar:not(#ptools),.bare #hint{display:none!important}body.play .edge{display:none}
+@media(min-width:981px){header{grid-row:1}#shelf{grid-area:2/1}#view{grid-area:2/2}#panel{grid-area:2/3}.noR #panel{display:none}}
+@media(max-width:980px){body.noL{grid-template-columns:minmax(0,1fr)}header{grid-row:1}#view{grid-area:2/1}#hR{display:none}#hL{top:auto;bottom:-1px;left:12px;transform:none;width:64px;height:26px;border-radius:8px 8px 0 0}#hL svg{transform:rotate(-90deg)}.noL #hL svg{transform:rotate(90deg)}body:has(#panel.show) #hL{display:none}#view #tools{bottom:34px}#view #hint{bottom:92px}}
+#load{position:absolute;inset:0;display:grid;place-content:center;background:var(--hov);color:var(--ink);font:600 19px/1.35 "IBM Plex Sans KR",sans-serif;text-align:center;padding:20px}
+</style>
+<main id="view"><div id="labels"></div>
+<button class="edge" id="hL" aria-controls="shelf" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><button class="edge" id="hR" aria-controls="panel" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><div class="bar" id="views"><button id="zin" aria-label="확대" title="확대 (+)">＋</button><button id="zout" aria-label="축소" title="축소 (−)">−</button><button id="fit">맞춰 보기</button><button id="topv">위에서</button><button id="homev">처음 시점</button></div><div class="bar" id="stabs"></div><div class="bar" id="open"><button id="panelBtn">설정·코딩</button></div>
+<div id="hint">모델을 눌러 고르고, 끌어서 옮겨 보세요</div>
+<div class="bar" id="tools"></div>
+<div id="hud" hidden><div id="score">점수 0</div><div class="bar" id="ptools"><button id="restart">처음부터</button><button id="fly" title="날기 (V)">날기</button><button id="vr">VR</button><button id="ar">AR</button><button id="full">전체 화면</button><button id="stop">편집으로</button></div><button id="off" hidden>내리기</button><button id="xout">나가기</button><canvas id="map" width="300" height="300" role="img" aria-label="지도. 누르면 그곳으로 이동해요" hidden></canvas><div id="note" hidden></div><div id="how"></div><div id="stick" hidden><b></b></div><button id="jump" hidden>점프</button><button id="down" hidden>아래로</button><div id="alt" hidden></div><div id="quiz" hidden></div></div>
+<div id="load">3D 공작소를 여는 중이에요</div></main>
+<style>
+#panel{width:330px;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--bg)}#panel.code{width:430px}
+#ptabs{display:flex;border-bottom:1px solid var(--line);padding:6px 8px;gap:4px}#ptabs button{flex:1}
+#body{overflow:auto;flex:1;padding:12px 14px 30px}#body h2{font:600 15px/1.35 "IBM Plex Sans KR",sans-serif;margin:16px 0 6px}#body h2:first-child{margin-top:0}
+.row{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}.row span{font-size:14px;color:var(--mut)}.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.btns button,.soft{background:var(--soft)}.btns button:hover{background:var(--hov);color:var(--ink)}
+.empty{color:var(--mut);margin:8px 0}.olist button{display:flex;width:100%;text-align:left;align-items:center;gap:8px;padding:2px 8px}.olist button:hover{background:var(--soft)}.olist img{width:30px;height:30px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.blk{background:var(--c);color:#fff;border-radius:9px;padding:5px 6px;margin:3px 0;font-size:14px;cursor:grab;user-select:none;-webkit-user-select:none}
+.blk .ln{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.blk input,.blk select{width:auto;max-width:150px;padding:2px 6px;border:0;background:#fff;color:#22252e;min-height:28px;border-radius:7px;color-scheme:light}.blk input[type=number]{width:62px}.blk input[type=color]{width:40px;height:28px}
+.grip{width:16px;height:26px;flex:none;touch-action:none;background:radial-gradient(circle,#fffb 1.6px,transparent 2px) 0 0/8px 8px;border-radius:4px}.blk .x{min-height:26px;padding:0 8px;margin-left:auto;color:#fff}.blk .x:hover{background:#0003}
+.slot{background:var(--bg);color:var(--ink);border-radius:8px;margin:4px 0 3px 12px;padding:3px 5px;min-height:32px}.slot:empty:after{content:"여기에 블록을 놓아요";color:var(--mut);font-size:13px;padding:3px}.slot.sel{box-shadow:0 0 0 2px var(--go)}
+.scr{--c:#4a4e56;margin:10px 0;padding:7px;cursor:default}.scr>.slot{margin-left:0;padding:5px}
+.pal .blk input,.pal .blk select{pointer-events:none}.dropline{height:4px;border-radius:4px;background:var(--go);margin:2px 0}.drag{opacity:.35}
+#dlg{border:0;border-radius:10px;background:var(--bg);color:var(--ink);width:min(620px,94vw);max-height:86vh;padding:20px;overflow:auto}#dlg::backdrop{background:#0007}#dlg h2{font:600 19px/1.35 "IBM Plex Sans KR",sans-serif;margin:0 0 8px}.hot{background:var(--go)!important;color:#fff!important}.rd{display:flex;align-items:center;gap:6px;padding:2px 10px 2px 4px}.rd img{width:44px;height:44px}#code{font:600 43px/1.1 "IBM Plex Sans KR",sans-serif;margin:0;letter-spacing:.12em;font-variant-numeric:tabular-nums;user-select:all}#people{display:flex;flex-wrap:wrap;gap:6px}#people span{color:#fff;border-radius:8px;padding:3px 10px;font-size:14px}
+.make{min-height:0;font-size:14px;font-weight:500;white-space:normal}.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stat div{background:var(--soft);border-radius:6px;padding:7px 10px;font-weight:600}.stat small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.bar i{width:1px;background:var(--line);margin:6px 4px;flex:none}.tog::before{content:"";display:inline-block;width:12px;height:12px;border:1.5px solid var(--mut);border-radius:3px;margin-right:7px;vertical-align:-1px}.tog.yes::before{background:var(--go);border-color:var(--go)}
+#views{right:10px;top:10px}#stabs{max-width:calc(100% - 370px)}body.play #views{display:none}
+.tip{background:var(--soft);border-radius:8px;padding:12px 14px;margin-bottom:16px}.tip p{margin:4px 0;font-size:14px}.tip .btns button{background:var(--bg);border:1px solid var(--line)}
+.olist summary{display:flex;align-items:center;gap:8px;min-height:40px;padding:2px 8px;cursor:pointer;border-radius:6px;list-style:none}.olist summary::-webkit-details-marker{display:none}.olist summary:hover{background:var(--soft)}.olist summary small{margin-left:auto;color:var(--mut);font-size:13px}.olist summary small::after{content:"";display:inline-block;width:6px;height:6px;border:solid var(--mut);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 2px 3px 9px}.olist details[open] summary small::after{transform:rotate(225deg);margin-bottom:-1px}.olist details>button{padding-left:22px}#ofind{margin-bottom:6px}
+.sw{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:0 0 10px 92px}.sw button{min-height:24px;padding:0;border:1px solid #0003;border-radius:4px}
+.pal .blk{padding:7px 8px}.pt{flex:1}.pt b{font-weight:600;background:#fff3;border-radius:4px;padding:1px 5px;margin-right:4px}.pt b{white-space:nowrap}.cp{margin-left:auto;font-size:13px}.cp+.x{margin-left:0!important}
+.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}#dlg .dh h2{margin:0}.dh button{background:var(--soft)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;border:1px solid var(--line);padding:10px 12px;height:auto;line-height:1.35}.card:hover{background:var(--soft)}.card small{color:var(--mut);font-size:13px;margin-top:2px}.pics{display:flex;height:58px;margin:0 0 4px -6px}.pics img{width:58px;height:58px}
+#dlg details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}#dlg summary{cursor:pointer;font-weight:500}#dlg h2:not(:first-child){margin-top:20px}#dlg{width:min(680px,94vw)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.two section{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column}#dlg .two h2{margin:0;font-size:16px}.two .act{margin-top:auto;min-height:46px}.two .act:not(.hot){background:var(--soft)}.codein{font-size:26px;font-weight:600;letter-spacing:.2em;text-align:center;height:56px;margin-bottom:12px}.codein::placeholder{font-size:15px;font-weight:400;letter-spacing:0}.now{margin:0 0 12px;height:56px;display:flex;align-items:center;justify-content:center;background:var(--soft);border-radius:8px;font-weight:500}@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+.steps{margin:0;padding-left:20px}.steps li{margin:4px 0}.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px;font-size:14px}.kb{display:flex;gap:10px;align-items:center;justify-content:space-between}kbd{font:500 13px "IBM Plex Sans KR",sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:2px 7px;white-space:nowrap}
+#saved{font-size:13px;color:var(--mut);white-space:nowrap}.wk img{width:96px;height:60px;object-fit:cover;border-radius:4px}.sec{grid-column:1/-1;font-size:13px;color:var(--mut);padding:6px 2px 0}
+.wk{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.wk div{flex:1}.wk small{display:block;color:var(--mut);font-size:13px}
+#toast{position:fixed;left:50%;top:68px;transform:translateX(-50%);background:#22252e;color:#fff;border-radius:8px;padding:10px 18px;z-index:60;width:max-content;max-width:90vw}
+body.play{grid-template:0 minmax(0,1fr)/0 minmax(0,1fr) 0}body.play header,body.play #shelf,body.play #panel{visibility:hidden;overflow:hidden;width:0;padding:0;border:0}body.play #tools,body.play #stabs,body.play #open,body.play #hint{display:none}
+@media(min-width:981px){.it:not(.make){height:108px}.make{height:40px}#open{display:none}}
+@media(max-width:980px){body{grid-template:56px minmax(0,1fr) auto/minmax(0,1fr)}#shelf{border:0;border-top:1px solid var(--line);grid-row:3}#shelf>input{display:none}#cats{flex-wrap:nowrap;overflow-x:auto;padding:7px 10px}#cats button{flex:none;min-height:38px}#items{display:flex;overflow-x:auto;flex:none;padding:0 10px 8px}.it{flex:none;width:80px;touch-action:pan-x}.it img{width:60px;height:60px}
+#panel,#panel.code{position:fixed;right:0;top:56px;bottom:0;width:min(400px,100vw);z-index:20;box-shadow:-4px 0 20px #0004}#panel:not(.show){display:none}body.play{grid-template:0 minmax(0,1fr) 0/minmax(0,1fr)}}
+@media(max-width:980px){.sec{display:none}#views{top:64px;flex-direction:column}#views button{font-size:13px;min-height:36px}#stabs{max-width:calc(100% - 130px)}.pics img{width:50px;height:50px}#saved{display:none}}
+@media(max-width:600px){#help{display:none}#score{top:176px}#views #homev{display:none}.sec{display:none}body:has(#panel.show){grid-template:56px minmax(0,1fr) 58%/minmax(0,1fr)}body:has(#panel.show) #shelf,body:has(#panel.show) #tools,body:has(#panel.show) #views,body:has(#panel.show) #hint{display:none}#panel.show,#panel.code.show{position:static;width:auto;grid-row:3;box-shadow:none;border:0;border-top:1px solid var(--line)}body.play:has(#panel.show){grid-template:0 minmax(0,1fr) 0/minmax(0,1fr)}header{gap:0;padding:0 8px}header h1{display:none}header button{padding:0 8px}#play{padding:0 12px}#title{flex:1 1 40px}#save{display:none}header i{display:none}#panel,#panel.code{top:38%;width:100vw}#how{display:none}#stabs{right:104px;max-width:none}}
+</style>
+<aside id="panel" aria-label="설정과 코딩"><div id="ptabs"></div><div id="body"></div></aside>
+<dialog id="dlg"></dialog><input type="file" id="file" accept=".json,application/json" hidden><div id="toast" role="status" hidden></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+</body></html>
