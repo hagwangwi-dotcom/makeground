@@ -21,12 +21,12 @@ export const SAMPLES = [
   } },
   { id: 'route', n: '경로 코딩 연습', d: '블록으로 자동차를 경로 따라 움직이고 타 봐요', make: () => { const road = O('route', 0, 0, { name: '도로 경로', track: { closed: true, pts: [[-9, .1, 5], [-2, .1, 6], [6, .1, 5], [10, .1, 0], [6, .1, -6], [0, .1, -4], [-6, .1, -7], [-11, .1, -2]] } }); return { title: '경로 코딩 연습', scenes: [{ name: '연습장', sky: 'day', ground: '#71875a', cam: 'third', spawn: [0, 11, 180], objects: [road, O('car', -9, 5, { name: '자동차', color: '#8a3b33', scripts: [S('start', [B('forever', {}, [B('follow', { to: road.id, s: 12 })])]), S('click', [B('board', {})])] }), O('sign', -3, 9, { ry: 15, text: '자동차를 누르면\n탈 수 있어요' }), ...trees('tree', [[-14, 4], [14, 5, 1.1], [0, -12, 1.2], [13, -8], [2, 1, .9]]), O('house', -1, 0.5, { k: .8 }), O('lamp', 4, 8.5), O('lamp', -12, 6), O('bench', 6, 9, { ry: 180 })] }] }; } },
   { id: 'space', n: '우주 정거장', d: '로켓을 타고 다른 행성으로 이동해요', make: () => ({ title: '우주 정거장', scenes: [
-    { name: '달 기지', sky: 'space', ground: '#7e8088', cam: 'third', spawn: [0, 8, 180], objects: [
+    { name: '달 기지', sky: 'space', grav: 'moon', ground: '#7e8088', cam: 'third', spawn: [0, 8, 180], objects: [
       O('rocket', 0, -3, { name: '로켓', scripts: [S('click', [B('say', { t: '3, 2, 1, 발사!', s: 2 }), B('sound', { s: 'win' }), B('move', { dir: 'u', n: 14, s: 2.5 }), B('scene', { s: 'next' })])] }),
       O('astronaut2', -2.4, 1, { ry: 30, name: '우주인', anim: 'wave', scripts: [S('start', [B('say', { t: '로켓을 눌러 출발해요', s: 5 })])] }),
       O('rover', 5.4, 1.5, { ry: -40, name: '탐사차', scripts: [S('click', [B('sound', { s: 'ding' }), B('say', { t: '화성의 돌을 조사하는 탐사차예요', s: 3 }), B('move', { dir: 'f', n: 2, s: 2 })])] }),
       O('lander', -9, -8), O('ingenuity', 5, -6, { y: 2.5, anim: 'float' }), O('rock', -5, -2), O('rock', 5, 4, { k: 1.4 }), O('rock', -7, 5, { k: .8 }), O('lamp', -3.6, -3), O('lamp', 3.6, -3)] },
-    { name: '붉은 행성', sky: 'sunset', ground: '#9a6249', cam: 'third', spawn: [0, 8, 180], objects: [
+    { name: '붉은 행성', sky: 'sunset', grav: 'mars', ground: '#9a6249', cam: 'third', spawn: [0, 8, 180], objects: [
       O('astronaut2', 0, -1, { name: '대원', scripts: [S('click', [B('quiz', { q: '태양에서 가장 가까운 행성은?', o1: '금성', o2: '수성', o3: '화성', a: '2' }, [B('sound', { s: 'win' }), B('say', { t: '정답이야!', s: 3 }), B('anim', { a: 'dance' })], [B('sound', { s: 'no' }), B('say', { t: '다시 생각해 봐', s: 2 })])])] }),
       O('sign', -2.6, 1.5, { ry: 20, text: '대원을 눌러\n퀴즈를 풀어요' }), O('rocket', 5, -4), ...trees('rock', [[-5, -4, 1.8], [7, 2, 1.2], [-8, 3, 2.2]]), O('rover', -4, 3.6, { ry: 50 }), O('ingenuity', 3.4, 3)] }] }) },
   { id: 'museum', n: '우리 반 전시관', d: '액자 글자를 바꿔 발표 공간으로 써요', make: () => ({ title: '우리 반 전시관', scenes: [{ name: '전시실', sky: 'day', ground: '#a99a83', cam: 'walk', spawn: [0, 7, 180], objects: [

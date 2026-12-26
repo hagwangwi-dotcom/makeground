@@ -1,9 +1,10 @@
 // 직접 만드는 코스: 점 목록 → 부드러운 곡선 → 레일·받침대·탈것. 롤러코스터, 워터슬라이드, 꼬마기차가 함께 쓴다.
 import * as THREE from 'three';
+import { W, run, forces } from './physics.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), r2 = v => Math.round(v * 100) / 100;
 export const LIMIT = { n: 10000, r: 2400, lo: { coaster: .8, slide: .35, train: .15, route: .05 }, hi: { coaster: 200, slide: 100, train: 30, route: 5000 } };
 export const DEF = {
-  coaster: { closed: true, pts: [[-9, 1, 4], [-3, 1, 5], [4, 2.2, 5], [9, 7.5, 3], [8, 6.5, -2.5], [3, 1.6, -5], [-1, 4.6, -4.5], [-4, 1.4, -1.5], [0, 3.6, 1], [3, 1.6, 0], [1, 2.8, -2], [-5, 3.6, -5], [-9, 1.6, -2]] },
+  coaster: { closed: true, pts: [[-13,1,7],[-7.5,1,7],[-2,1.1,7],[3.74,3.06,7.28],[7.22,5.88,6.26],[13.24,8.83,6.35],[16.43,9.46,4.13],[18.02,9.12,-0.12],[16.14,9.32,-3.71],[12.95,8.44,-6.49],[7.49,4.73,-7.44],[2.49,2.22,-7.44],[-1.84,2.39,-8.21],[-6.8,3.9,-7.8],[-11.2,4.6,-7.6],[-15.86,3.6,-6.21],[-19.24,2.34,-3.3],[-20.32,1.76,0.06],[-18.66,1.51,4.37],[-16.03,1.04,6.48]] }, // 실제로 탈 수 있는 힘(0~3.3 G) 안에 들도록 다듬은 코스
   slide: { closed: false, pts: [[0, 5.4, -2.6], [2, 4.9, -1.6], [2.6, 4.2, .6], [.6, 3.5, 2], [-1.8, 2.8, .8], [-1.4, 2.1, -1.2], [1, 1.5, -1], [1.8, 1, 1.4], [1, .55, 4], [.6, .45, 6]] },
   train: { closed: true, pts: Array.from({ length: 10 }, (_, i) => [r2(Math.sin(i / 10 * TAU) * 4.12), .15, r2(Math.cos(i / 10 * TAU) * 4.12)]) },
 };
@@ -20,20 +21,20 @@ export function fixTrack(kind, t) { t = unpack(t); // 저장본이나 다른 사
 }
 export const trackOf = o => o.track || DEF[o.kind];
 // 곡선을 잘게 나눠 위치·방향·속도를 미리 구한다. 거꾸로 도는 고리에서도 바닥 방향이 이어지게 한다.
-export function layout(kind, T) {
+export function layout(kind, T, opt) {
   const c = new THREE.CatmullRomCurve3(T.pts.map(p => V(...p)), T.closed, 'centripetal'); c.arcLengthDivisions = T.pts.length > 300 ? T.pts.length * 6 : T.pts.length * 24;
   const L = c.getLength(), n = clamp(Math.ceil(L / .35), 12, 24000), P = c.getSpacedPoints(n), D = [], U = [], up = V(0, 1, 0), ds = L / n;
   for (let i = 0; i <= n; i++) { const a = P[T.closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = P[T.closed ? (i + 1) % n : Math.min(n, i + 1)]; D.push(b.clone().sub(a).normalize()); }
   let u = up.clone().addScaledVector(D[0], -D[0].y).normalize(); if (!u.lengthSq()) u = V(1, 0, 0);
   for (let i = 0; i <= n; i++) { u.addScaledVector(D[i], -u.dot(D[i])).normalize(); const w = up.clone().addScaledVector(D[i], -D[i].y), l = w.length(); if (l > .25 && (w.divideScalar(l).dot(u) > .2 || kind !== 'coaster')) u.lerp(w, kind === 'coaster' ? .16 : .6).normalize(); U.push(u.clone()); }
-  const top = P.reduce((a, p) => Math.max(a, p.y), 0), [v0, vg] = { coaster: [2.4, 2.9], slide: [1.6, 1.5], train: [1.7, .5], route: [3, 0] }[kind], S = P.map(p => v0 + vg * Math.sqrt(Math.max(0, top - p.y)));
+  const top = P.reduce((a, p) => Math.max(a, p.y), 0), k = opt?.k || 1, phy = kind === 'route' ? null : run(kind, { P, D, ds, n, closed: T.closed }, opt), S = phy ? phy.S : P.map(() => 3);
   // 굽은 길에서는 안쪽으로 기울인다
-  if (kind === 'coaster' || kind === 'slide') { const bank = P.map((_, i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(n, i + 1)], k = b.clone().sub(a).divideScalar(2 * ds), x = V().crossVectors(U[i], D[i]); return clamp(k.dot(x) * S[i] * S[i] / 9.8 * .55, -.75, .75) * clamp(U[i].y * 1.5 - .3, 0, 1); }); for (let i = 0; i <= n; i++) { let s = 0; for (let j = -7; j <= 7; j++) s += bank[T.closed ? (i + j + n) % n : clamp(i + j, 0, n)]; U[i].applyAxisAngle(D[i], -s / 15); } }
+  if (kind === 'coaster' || kind === 'slide') { const bank = P.map((_, i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(n, i + 1)], q = b.clone().sub(a).divideScalar(2 * ds), x = V().crossVectors(U[i], D[i]); return (kind === 'coaster' ? clamp(Math.atan(q.dot(x) * S[i] * S[i] * k / W.g) * .88, -1.15, 1.15) : clamp(q.dot(x) * S[i] * S[i] * k / W.g * .55, -.75, .75)) * clamp(U[i].y * 1.5 - .3, 0, 1); }); for (let i = 0; i <= n; i++) { let s = 0; for (let j = -7; j <= 7; j++) s += bank[T.closed ? (i + j + n) % n : clamp(i + j, 0, n)]; U[i].applyAxisAngle(D[i], -s / 15); } }
   if (T.closed) { D[n].copy(D[0]); U[n].copy(U[0]); }
-  const Q = P.map((_, i) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(U[i], D[i]).normalize(), U[i], D[i]))), t = [0]; for (let i = 1; i <= n; i++) t.push(t[i - 1] + ds * 2 / (S[i] + S[i - 1]));
-  const dur = t[n]; let drop = 0, hi = P[0].y; for (const p of P) { hi = Math.max(hi, p.y); drop = Math.max(drop, hi - p.y); }
-  return { P, D, U, Q, L, n, ds, dur, closed: T.closed, stats: { len: L, top, drop, fast: S.reduce((a, b) => Math.max(a, b), 0), dur, turns: U.some((u, i) => u.y < -.5) },
-    dist(s) { s = T.closed ? ((s % dur) + dur) % dur : clamp(s % dur + (s % dur < 0 ? dur : 0), 0, dur); let a = 0, b = n; while (b - a > 1) { const m = a + b >> 1; t[m] <= s ? a = m : b = m; } return (a + (s - t[a]) / (t[a + 1] - t[a])) * ds; },
+  const Q = P.map((_, i) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(U[i], D[i]).normalize(), U[i], D[i]))), t = [0]; if (!phy) for (let i = 1; i <= n; i++) t.push(t[i - 1] + ds * 2 / (S[i] + S[i - 1]));
+  const dur = phy ? phy.dur : t[n], feel = phy && forces({ D, U, ds, n, closed: T.closed }, phy, k); let drop = 0, hi = P[0].y; for (const p of P) { hi = Math.max(hi, p.y); drop = Math.max(drop, hi - p.y); }
+  return { P, D, U, Q, L, n, ds, dur, closed: T.closed, phy, S, feel, k, stats: { len: L * k, top: top * k, drop: drop * k, fast: S.reduce((a, b) => Math.max(a, b), 0) * k, dur, ...(phy && { gmax: feel.up.reduce((a, b) => Math.max(a, b), -9), gmin: feel.up.reduce((a, b) => Math.min(a, b), 9), gside: feel.side.reduce((a, b) => Math.max(a, Math.abs(b)), 0), lift: phy.pull.reduce((a, b) => a + b, 0) * ds * k, stall: phy.stall < 0 ? null : P[phy.stall].y * k, weak: phy.pull.some((q, i) => q && U[i].y < .3) }), turns: U.some((u, i) => u.y < -.5) },
+    dist(s) { if (phy) return phy.dist(s); s = T.closed ? ((s % dur) + dur) % dur : clamp(s % dur + (s % dur < 0 ? dur : 0), 0, dur); let a = 0, b = n; while (b - a > 1) { const m = a + b >> 1; t[m] <= s ? a = m : b = m; } return (a + (s - t[a]) / (t[a + 1] - t[a])) * ds; },
     put(g, s) { s = T.closed ? ((s % L) + L) % L : clamp(s, 0, L - .001); const f = s / ds, i = Math.min(n - 1, f | 0); g.position.lerpVectors(P[i], P[i + 1], f - i); g.quaternion.slerpQuaternions(Q[i], Q[i + 1], f - i); } };
 }
 // 단면을 길 따라 밀어 관이나 물길을 만든다
