@@ -1,3 +1,5 @@
+People (*.bin) and recorded motions (moves-*.bin) come from Microsoft Rocketbox: https://github.com/microsoft/Microsoft-Rocketbox
+
 Avatars in this folder are converted from Microsoft Rocketbox (https://github.com/microsoft/Microsoft-Rocketbox).
 Changes: re-posed, merged to 15 joints, textures reduced, some colours adjusted.
 

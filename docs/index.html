@@ -26,7 +26,7 @@ header svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;st
 <header><h1>Makeground</h1><input id="title" aria-label="작품 이름" maxlength="40">
 <button id="bare" aria-pressed="false" aria-label="메뉴 모두 숨기기" title="메뉴 모두 숨기기 (\)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M16 5v14"/></svg></button><button id="undo" aria-label="되돌리기" title="되돌리기 (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button>
 <button id="redo" aria-label="다시 하기" title="다시 하기 (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12h3"/></svg></button>
-<span id="saved" role="status"></span><i></i><button id="help">도움말</button><button id="room">방 만들기 · 입장</button><button id="works">내 작품</button><button id="save">저장</button><button id="play">체험하기</button></header>
+<span id="saved" role="status"></span><i></i><button id="help">도움말</button><button id="fb">의견</button><button id="room">방 만들기 · 입장</button><button id="works">내 작품</button><button id="save">저장</button><button id="play">체험하기</button></header>
 <style>
 #shelf{border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--bg)}
 #shelf>input{margin:10px 10px 8px;width:auto}#cats{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 8px}
@@ -71,7 +71,7 @@ header svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;st
 #body{overflow:auto;flex:1;padding:12px 14px 30px}#body h2{font:600 15px/1.35 "IBM Plex Sans KR",sans-serif;margin:16px 0 6px}#body h2:first-child{margin-top:0}
 .row{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}.row span{font-size:14px;color:var(--mut)}.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.btns button,.soft{background:var(--soft)}.btns button:hover{background:var(--hov);color:var(--ink)}
-.empty{color:var(--mut);margin:8px 0}.olist button{display:flex;width:100%;text-align:left;align-items:center;gap:8px;padding:2px 8px}.olist button:hover{background:var(--soft)}.olist img{width:30px;height:30px}
+.fb{border-top:1px solid var(--line);padding:8px 0}.fb p{margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere}.fb small{color:var(--mut)}#fblist{max-height:34vh;overflow:auto}#fbtext{width:100%;margin-top:8px}.empty{color:var(--mut);margin:8px 0}.olist button{display:flex;width:100%;text-align:left;align-items:center;gap:8px;padding:2px 8px}.olist button:hover{background:var(--soft)}.olist img{width:30px;height:30px}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
 .blk{background:var(--c);color:#fff;border-radius:9px;padding:5px 6px;margin:3px 0;font-size:14px;cursor:grab;user-select:none;-webkit-user-select:none}
 .blk .ln{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.blk input,.blk select{width:auto;max-width:150px;padding:2px 6px;border:0;background:#fff;color:#22252e;min-height:28px;border-radius:7px;color-scheme:light}.blk input[type=number]{width:62px}.blk input[type=color]{width:40px;height:28px}

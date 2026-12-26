@@ -1,7 +1,7 @@
 // 화면 품질: 재질에 얼룩·요철·테두리 빛·비침·물빛 무늬를 더하고, 그린 뒤에 구석 그늘·안개·빛 번짐·필름 톤을 입힌다.
 import * as THREE from 'three';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), u = v => ({ value: v }), WN = 4;
-export const U = { uT: u(0), uSun: u(v3(0, 1, 0)), uSunCol: u(new THREE.Color('#fff')), uRim: u(new THREE.Color('#fff')), uGlow: u(1), uWB: u(Array.from({ length: WN }, () => new THREE.Vector4(0, 0, 0, 0))), uWL: u(Array.from({ length: WN }, () => new THREE.Vector2(-1e6, 0))), uRef: u(null), uRefM: u(new THREE.Matrix4()), uRefY: u(-1e6), uNoise: u(1) };
+export const U = { uNight: u(0), uT: u(0), uSun: u(v3(0, 1, 0)), uSunCol: u(new THREE.Color('#fff')), uRim: u(new THREE.Color('#fff')), uGlow: u(1), uWB: u(Array.from({ length: WN }, () => new THREE.Vector4(0, 0, 0, 0))), uWL: u(Array.from({ length: WN }, () => new THREE.Vector2(-1e6, 0))), uRef: u(null), uRefM: u(new THREE.Matrix4()), uRefY: u(-1e6), uNoise: u(1) };
 
 // ---------- 5. 부드러운 그림자: 가리는 물체와 멀수록 가장자리가 더 번진다 ----------
 { const C = THREE.ShaderChunk, k = 'shadowmap_pars_fragment', a = C[k].indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = C[k].indexOf('#elif defined( SHADOWMAP_TYPE_VSM )');
@@ -23,7 +23,7 @@ float mkc(vec2 p,float t){mat2 m=mat2(-.8,.6,-.6,-.8);float a=1.,k=1.;vec2 q=p;f
 const CONF = {
   wood: { n: .5, r: .22, rim: .16, dirt: .5 }, brick: { n: .45, r: .16, rim: .1, dirt: .6 }, stone: { n: .55, r: .25, rim: .12, dirt: .6 }, tile: { n: .4, r: .3, rim: .14, dirt: .2 }, plaster: { n: .34, r: .2, rim: .14, dirt: .55 }, bark: { n: .7, r: .1, rim: .16, dirt: .5 }, crag: { n: .9, r: .25, rim: .07, dirt: .5, crag: 1 },
   metal: { n: .14, r: .26, rim: .1 }, gloss: { n: .1, r: .2, rim: .22, dirt: .15 }, paint: { n: .06, r: .1, rim: .22, dirt: .2 }, rubber: { n: .3, r: .2, rim: .1 }, matte: { n: .2, r: .18, rim: .16, dirt: .2 }, cloth: { n: .2, r: .1, rim: .4, sss: '#ffffff', st: .22 }, fold: { n: .16, r: .1, rim: .4 },
-  skin: { n: .06, r: .12, rim: .3, sss: '#ff5a36', st: .5 }, hair: { n: 0, r: 0, rim: .16, sss: '#ffb27a', st: .1 }, scalp: { n: 0, r: 0, rim: .08 }, rfur: { n: 0, r: 0, rim: .3 }, rstuff: { n: 0, r: 0, rim: 0 }, rleaf: { n: 0, r: 0, rim: 0, sss: '#c8e07a', st: .5 }, pface: { n: 0, r: 0, rim: .1, sss: '#ff7a55', st: .22 }, pbody: { n: 0, r: 0, rim: .12 }, phair: { n: 0, r: 0, rim: .1 }, face: { n: .02, r: .14, rim: .3, sss: '#ff5a36', st: .5 }, coat: { n: .16, r: 0, rim: .5, sss: '#ffb27a', st: .18 }, fur: { n: .16, r: 0, rim: .5 }, hide: { n: .3, r: .2, rim: .3 }, scaly: { n: .12, r: .16, rim: .4 }, leaf: { n: .3, r: .2, rim: .2, sss: '#c8ff5a', st: .95 }, tint: { n: 0, r: 0, rim: .4, sss: '#ffffff', st: .6 }, ground: { n: .8, r: .1, rim: 0, world: 1, soil: 1 }, glow: { glow: 1 }, sign: { glow: .42 },
+  skin: { n: .06, r: .12, rim: .3, sss: '#ff5a36', st: .5 }, hair: { n: 0, r: 0, rim: .16, sss: '#ffb27a', st: .1 }, scalp: { n: 0, r: 0, rim: .08 }, rfur: { n: 0, r: 0, rim: .3 }, rstuff: { n: 0, r: 0, rim: 0 }, rleaf: { n: 0, r: 0, rim: 0, sss: '#c8e07a', st: .5 }, mirror: { n: 0, r: 0, rim: 0 }, glaze: { n: .03, r: .06, rim: .2 }, fabric: { n: .2, r: .1, rim: .2 }, room: { n: 0, r: 0, rim: 0 }, paper: { n: 0, r: 0, rim: .05 }, siding: { n: .16, r: .15, rim: .1, dirt: .4 }, concrete: { n: .3, r: .15, rim: .08, dirt: .5 }, ashlar: { n: .25, r: .15, rim: .08, dirt: .5 }, shingle: { n: .3, r: .2, rim: .1 }, brick2: { n: .3, r: .15, rim: .08, dirt: .5 }, pface: { n: 0, r: 0, rim: .1, sss: '#ff7a55', st: .22 }, pbody: { n: 0, r: 0, rim: .12 }, phair: { n: 0, r: 0, rim: .1 }, face: { n: .02, r: .14, rim: .3, sss: '#ff5a36', st: .5 }, coat: { n: .16, r: 0, rim: .5, sss: '#ffb27a', st: .18 }, fur: { n: .16, r: 0, rim: .5 }, hide: { n: .3, r: .2, rim: .3 }, scaly: { n: .12, r: .16, rim: .4 }, leaf: { n: .3, r: .2, rim: .2, sss: '#c8ff5a', st: .95 }, tint: { n: 0, r: 0, rim: .4, sss: '#ffffff', st: .6 }, ground: { n: .8, r: .1, rim: 0, world: 1, soil: 1 }, glow: { glow: 1 }, sign: { glow: .42 },
 };
 const f1 = v => (+v || 0).toFixed(3);
 export function enhance(m, kind) {
@@ -122,3 +122,28 @@ gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00
   X.off = () => { U.uRefY.value = -1e6; };
   return X;
 }
+
+// 유리창 안쪽의 방: 창마다 다른 벽·바닥·커튼·가구가 보는 각도에 따라 안쪽에 있는 것처럼 보인다
+// 꼭짓점 색에 창 너비, 높이, 종류(0 집, 1 가게·현관, 2 사무실, 3 교실)를 담아 둔다
+export function roomy(m) { const f0 = m.onBeforeCompile; m.customProgramCacheKey = () => 'mk-roomy'; m.onBeforeCompile = (s, r) => { f0(s, r); s.uniforms.uNight = U.uNight; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRu;varying vec3 vRc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRu=uv;vRc=color;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uNight;varying vec2 vRu;varying vec3 vRc;float rh(float n){return fract(sin(n*91.7)*4375.5);}
+vec3 roomCol(vec2 p0,vec2 sz,float kd,float id,vec3 d,out float lit){
+float sill=kd<.5?.95:kd<1.5?.2:kd<2.5?.8:.95;float top=max(2.75,sz.y+sill+.25);float pad=kd<.5?.7:kd<1.5?.3:2.2;float dp=kd<.5?3.4:kd<1.5?4.2:kd<2.5?6.5:6.;vec3 lo=vec3(-pad,-sill,0.),hi=vec3(sz.x+pad,top-sill,dp);vec3 o=vec3(p0,0.);vec3 iv=1./(d+vec3(1e-4));vec3 tt=max((lo-o)*iv,(hi-o)*iv);float t=min(tt.x,min(tt.y,tt.z));vec3 h=o+d*t;vec3 q=(h-lo)/(hi-lo);
+vec3 wl=mix(vec3(.62,.56,.47),vec3(.5,.55,.56),rh(id));if(kd>.5&&kd<1.5)wl=mix(vec3(.5,.36,.24),vec3(.62,.58,.5),rh(id+3.));if(kd>1.5)wl=vec3(.66,.66,.63);vec3 c;
+if(tt.y<=t+1e-4){if(d.y<0.){float pl=step(.04,fract(h.x*3.))*.2+.8;c=mix(vec3(.3,.19,.11),vec3(.36,.34,.32),step(1.5,kd))*pl;}else{c=vec3(.74);vec2 g=abs(fract(vec2(h.x/2.2,h.z/1.8))-.5);if(g.x<.28&&g.y<.1)c=vec3(1.6);}}
+else{c=wl;c*=h.y-lo.y<.12?.55:1.;if(tt.z<=t+1e-4){vec2 u=vec2(h.x-lo.x,h.y-lo.y);if(kd<.5){vec2 a=abs(u-vec2((hi.x-lo.x)*(.3+.4*rh(id+7.)),1.6));if(a.x<.42&&a.y<.3)c=a.x<.38&&a.y<.26?mix(vec3(.3,.42,.5),vec3(.6,.4,.25),rh(id+floor(u.x*9.))):vec3(.12);if(u.y<.85&&abs(u.x-(hi.x-lo.x)*.5)<.95)c=mix(vec3(.25,.3,.38),vec3(.45,.25,.2),rh(id+9.))*(u.y>.45?1.:.75);}
+else if(kd<1.5){float sh=fract(u.y/.45);c=sh<.08?vec3(.2,.13,.08):mix(vec3(.55,.3,.2),vec3(.3,.45,.4),rh(floor(u.x*7.)+floor(u.y/.45)*13.+id))*(.5+.5*step(.12,fract(u.x*7.)));if(u.y>2.3)c=wl;}
+else if(kd<2.5){if(u.y<1.4)c=fract(u.x/1.5)<.05?vec3(.2):vec3(.42,.45,.48);}
+else{if(abs(u.x-(hi.x-lo.x)*.5)<2.&&u.y>1.&&u.y<2.2)c=vec3(.08,.2,.14);}}}
+float ao=.55+.45*smoothstep(0.,.35,min(min(q.x,1.-q.x)*(hi.x-lo.x),min(q.y,1.-q.y)*(hi.y-lo.y)));c*=ao;
+// 앞쪽 가구
+float zf=kd<.5?1.5:kd<1.5?1.1:1.7;for(int i=0;i<3;i++){float z=zf*(1.+float(i)*.75);float tz=z/max(d.z,.001);if(tz<t){vec3 g=o+d*tz;float x=g.x-lo.x,y=g.y-lo.y;float hh=kd<.5?.72:kd<1.5?.95:.75;float cell=kd<.5?2.6:1.35;float fx=abs(fract(x/cell+rh(id+float(i)))-.5)*cell;float w=kd<.5?.6:.45;if(fx<w&&y<hh&&(y>hh-.06||fx>w-.05||kd<1.5&&y>.12)){c=(kd<.5?vec3(.3,.2,.13):kd<1.5?vec3(.42,.27,.16):vec3(.55,.42,.27))*(y>hh-.06?1.2:.7);t=tz;}else if(kd>.5&&kd<1.5&&y>hh&&y<hh+.16+.12*rh(floor(x*6.)+id)&&fx<w-.05){c=mix(vec3(.7,.2,.15),vec3(.8,.7,.3),rh(floor(x*6.)*3.+id+float(i)));t=tz;}}}
+lit=step(kd<.5?.42:kd<1.5?.1:.55,rh(id+21.));float day=.42*exp(-t*.13)+.05;vec3 lamp=vec3(1.5,1.12,.68);if(kd>1.5)lamp=vec3(1.2,1.22,1.15);c*=mix(vec3(day),lit>.5?lamp*.9:vec3(.018,.022,.035),uNight);
+// 커튼과 블라인드
+float cz=.1;vec3 g=o+d*(cz/max(d.z,.001));float cr=rh(id+31.);if(kd<.5){float open=.1+.24*rh(id+33.);float e=min(g.x,sz.x-g.x)/sz.x;if(cr>.22&&e<open){float fo=.62+.38*sin(g.x*62.+sin(g.y*3.)*.8);vec3 cc=mix(vec3(.82,.78,.7),mix(vec3(.45,.52,.58),vec3(.6,.42,.36),rh(id+35.)),step(.6,rh(id+36.)));c=cc*fo*mix(.42,lit>.5?.6:.02,uNight);}else if(cr>.8){vec3 cc=vec3(.85)*(.8+.2*sin(g.x*40.));c=mix(c,cc*mix(.4,lit>.5?.75:.02,uNight),.6);}}
+else if(kd>1.5){float dn=sz.y*(cr>.55?.25+.6*rh(id+37.):0.);if(sz.y-g.y<dn){float sl=smoothstep(.1,.3,fract(g.y*22.))*.5+.5;c=vec3(.74,.73,.69)*sl*mix(.4,lit>.5?.55:.02,uNight);}}
+return c;}`)
+  .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=vec3(.13,.15,.16);')
+  .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{vec3 Nw=normalize(inverseTransformDirection(normalize(vNormal),viewMatrix));vec3 Tw=normalize(cross(vec3(0.,1.,0.),Nw));vec3 dw=normalize(vWp-cameraPosition);vec3 dl=vec3(dot(dw,Tw),dw.y,-dot(dw,Nw));if(dl.z>.005){vec2 sz=vRc.xy*8.;float kd=floor(vRc.z+.001);float id=floor(fract(vRc.z)*500.)*.37;float li;totalEmissiveRadiance+=roomCol(vRu,sz,kd,id,dl,li)*(1.-.6*pow(1.-dl.z,4.));}}`); }; return m; }

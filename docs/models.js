@@ -5,10 +5,12 @@ import { RIDES } from './rides.js';
 import { shape, material, bake, mute } from './shapes.js';
 import { person, nz, geo, loft, strand, belt, strap } from './living.js';
 import { people, dress, undress, redress } from './people.js';
-import { real, place as placeReal, recolorReal, removeReal } from './real.js';
+import { real, place as placeReal, recolorReal, removeReal, insert } from './real.js';
+import { BUILDINGS } from './buildings.js';
+import { EXTRA, GONE } from './extra.js';
 import { ANIMALS } from './animals.js';
 import { CARS } from './cars.js';
-export { pose } from './motion.js';
+export { pose, stand } from './motion.js';
 // 부품: [도형, '재질|색'('*'는 사용자가 고른 색), 위치, 크기, 회전(도), 관절 이름]
 const W = '#ffffff', K = '#262a33', WD = 'wood|#a8703f', DW = 'wood|#6f4a2c', MT = 'metal|#c3cad3', DM = 'metal|#59616e', GL = 'glass|#9fd4ec', GD = 'metal|#f0b93a', TAU = Math.PI * 2;
 const sides = f => [-1, 1].flatMap(f), ring = (n, f, o = 0) => Array.from({ length: n }, (_, i) => f((i + o) / n * TAU, i)).flat(), row = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat();
@@ -62,6 +64,9 @@ export const MODELS = {
   text: { n: '글자', c: 'shape', k: '#ff5a3c', text: '안녕!', solid: 0, p: [], label: [0, .6, 0, 4, 1], free: 1 },
 };
 // 기본색도 차분한 톤으로. 예전 작품에 저장된 기본색은 app.js에서 새 톤으로 바꿔 읽는다.
+for (const k in BUILDINGS) delete real[k];
+for (const [src] of [[BUILDINGS], [EXTRA]]) for (const k in src) MODELS[k] = Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(src[k]) });
+for (const k of GONE) if (MODELS[k]) MODELS[k].gone = 1;
 for (const k in real) real[k].old = MODELS[k]?.k, MODELS[k] = real[k]; // 실사 자료가 있는 것은 바꿔 넣는다
 for (const d of Object.values(MODELS)) { if (d.photo || d.real) { d.old2 = d.old && mute(d.old, .5); continue; } d.old = d.k; if (d.c === 'animal' || d.c === 'ride') continue; d.k = mute(d.k, .5); if (d.ride || d.c === 'park') d.k = mute(d.old, .52, .54); }
 function labelMesh(text, L, free, color) {
@@ -87,12 +92,13 @@ export function build(o) {
     if (j && j !== 'glow' && d.j?.[j]) { const v = pivot(j); m.position.sub(v.userData.o); v.add(m); } else g.add(m);
   }
   if (d.photo || d.real) for (const n in d.j) pivot(n);
-  const cols = d.col === 'parts' ? g.children.map(m => new THREE.Box3().setFromObject(m)) : null;
+  const cols = d.steps ? Array.from({ length: 5 }, (_, i) => new THREE.Box3(new THREE.Vector3(-.8, 0, .6 - i * .4), new THREE.Vector3(.8, .3 + i * .3, 1 - i * .4))) : d.col === 'parts' ? g.children.map(m => new THREE.Box3().setFromObject(m)) : null;
   const moving = (d.ride || d.tick)?.({ part, raw, o }); if (moving) { moving.tick(0); g.add(moving.root); }
   bake(g, o.kind);
-  if (d.label) { g.add(labelMesh(o.text, d.label, d.free, o.color)); if (d.c === 'park') { const L = d.label, h = new THREE.Mesh(new THREE.PlaneGeometry(L[3] + .1, L[4] + .06), mat('sign|#efdcb2')); h.position.set(L[0], L[1], L[2] - .004); h.userData.own = 1; g.add(h); } }
+  if (d.label) { g.add(labelMesh(o.text, d.label, d.free, o.color)); if (d.c === 'park' || d.plate) { const L = d.label, h = new THREE.Mesh(new THREE.PlaneGeometry(L[3] + .1, L[4] + .06), mat('sign|#efdcb2')); h.position.set(L[0], L[1], L[2] - .012); h.userData.own = 1; g.add(h); } }
   if (d.light) { const l = new THREE.PointLight('#ffd98a', 6, 9, 1.6); l.position.y = 2.8; g.add(l); }
-  g.userData = { id: o.id, mats, moving, rig: d.rig && { type: d.rig, J: piv, k: d.ks || 1, seed: [...String(o.id || 'a')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) / 97, gp: 0, base: d.j.pel?.[1] || 0, stride: d.stride || 1, skirt: d.skirt, size: d.size || 1, wag: d.wag ?? 8, graze: d.graze || 0, hopper: d.hopper, sole: d.sole || 0 }, wheels: d.wheels && Object.entries(piv).filter(([n]) => n.startsWith('wheel')).map(([, v]) => v) };
+  g.userData = { id: o.id, mats, moving, rig: d.rig && { type: d.rig, J: piv, k: d.ks || 1, seed: [...String(o.id || 'a')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) / 97, gp: 0, base: d.j.pel?.[1] || 0, stride: d.stride || 1, q: d.q, sex: d.sex, skirt: d.skirt, size: d.size || 1, wag: d.wag ?? 8, graze: d.graze || 0, hopper: d.hopper, sole: d.sole || 0 }, wheels: d.wheels && Object.entries(piv).filter(([n]) => n.startsWith('wheel')).map(([, v]) => v) };
+  for (const [x, y, z, s, r] of (d.p, d.bush || [])) { const h = new THREE.Group(); h.position.set(x, y, z); h.rotation.y = r; g.add(h); insert('shrub', h, { s }); }
   if (d.photo) dress(o, g, piv); else if (d.real) placeReal(o, g, piv);
   const box = new THREE.Box3().setFromObject(g); // 충돌 상자(모델 좌표)
   g.userData.cols = cols || (Array.isArray(d.col) ? [new THREE.Box3(new THREE.Vector3(-d.col[0], 0, -d.col[0]), new THREE.Vector3(d.col[0], d.col[1], d.col[0]))] : [box]);

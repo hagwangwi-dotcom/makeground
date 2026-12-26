@@ -14,16 +14,18 @@ function pipe(dc, onmsg) {
 }
 // 교실 서버와 같은 규칙으로 방을 맡는다
 class Hub {
-  constructor(code, o) { this.code = code; this.title = o.title; this.lock = !!o.lock; this.cmd = o.cmd || null; this.parts = new Map(o.parts); this.cl = new Map(); this.pres = new Map(); this.ch = new Set(); this.last = 0; this.iv = setInterval(() => this.flush(), 100); this.hb = setInterval(() => this.all({ t: 'hi' }), 2500); this.bye = () => this.save(true); addEventListener('pagehide', this.bye); }
-  save(now) { clearTimeout(this.t); const w = () => keepRoom(this.code, { title: this.title, lock: this.lock, cmd: this.cmd, at: Date.now(), parts: [...this.parts] }); if (now) w(); else this.t = setTimeout(w, 1200); }
+  constructor(code, o) { this.code = code; this.title = o.title; this.lock = !!o.lock; this.cmd = o.cmd || null; this.fb = o.fb || []; this.parts = new Map(o.parts); this.cl = new Map(); this.pres = new Map(); this.ch = new Set(); this.last = 0; this.iv = setInterval(() => this.flush(), 100); this.hb = setInterval(() => this.all({ t: 'hi' }), 2500); this.bye = () => this.save(true); addEventListener('pagehide', this.bye); }
+  save(now) { clearTimeout(this.t); const w = () => keepRoom(this.code, { fb: this.fb, title: this.title, lock: this.lock, cmd: this.cmd, at: Date.now(), parts: [...this.parts] }); if (now) w(); else this.t = setTimeout(w, 1200); }
   all(m) { const s = JSON.stringify(m); for (const c of this.cl.values()) c.send(s); }
   flush() { if (!this.ch.size || !this.cl.size) return; const now = Date.now(); if (now - this.last < 90) return; this.last = now; const s = JSON.stringify({ t: 'pres', d: [...this.ch].map(i => [i, this.pres.get(i) || null]) }); for (const c of this.cl.values()) if (!c.busy?.()) c.send(s); this.ch.clear(); }
   add(c, teacher) { // c: { send, close, busy }
-    let id = null, n = 0, t0 = Date.now(); const hub = this, tell = m => c.send(JSON.stringify(m));
+    let id = null, n = 0, fbAt = 0, t0 = Date.now(); const hub = this, tell = m => c.send(JSON.stringify(m));
     return { msg(raw) { const now = Date.now(); if (now - t0 > 1000) { t0 = now; n = 0; } if (++n > 300) return c.close(); let m; try { m = JSON.parse(raw); } catch { return; } if (!m || typeof m !== 'object') return;
-      if (!id) { if (m.t !== 'join') return; if (hub.cl.size >= MAX && !teacher) return tell({ t: 'err', e: 'full' }); id = rid(); hub.cl.set(id, c); tell({ t: 'joined', me: id, teacher, parts: [...hub.parts], room: { lock: hub.lock, cmd: hub.cmd } }); tell({ t: 'pres', d: [...hub.pres] }); return; }
+      if (!id) { if (m.t !== 'join') return; if (hub.cl.size >= MAX && !teacher) return tell({ t: 'err', e: 'full' }); id = rid(); hub.cl.set(id, c); tell({ t: 'joined', me: id, teacher, parts: [...hub.parts], room: { lock: hub.lock, cmd: hub.cmd } }); tell({ t: 'pres', d: [...hub.pres] }); if (teacher) { hub.boss = c; if (hub.fb.length) tell({ t: 'fb', l: hub.fb }); } return; }
       if (m.t === 'set') { const no = e => tell({ t: 'no', a: m.a, e }); if (hub.lock && !teacher) return no('locked'); if (m.j === null ? !KEY.test(m.k) : !okPart(m.k, m.j)) return no('bad'); if (m.j === null) hub.parts.delete(m.k); else { if (!hub.parts.has(m.k) && hub.parts.size >= PARTS) return no('bad'); hub.parts.set(m.k, m.j); } hub.save(); hub.all({ t: 'set', k: m.k, j: m.j, by: id, a: m.a }); }
       else if (m.t === 'pres') { if (m.d && typeof m.d === 'object' && JSON.stringify(m.d).length < 1500) { hub.pres.set(id, m.d); hub.ch.add(id); hub.flush(); } }
+      else if (m.t === 'fb' && m.f && typeof m.f.x === 'string' && m.f.x.trim()) { const ok = now - fbAt > 2000 && hub.fb.length < 200; tell({ t: 'fbok', a: m.a, ok }); if (!ok) return; fbAt = now; hub.fb.push({ at: Date.now(), n: String(m.f.n || '').slice(0, 12), k: String(m.f.k || '').slice(0, 20), x: m.f.x.trim().slice(0, 1000), v: String(m.f.v || '').slice(0, 120) }); hub.save(); hub.boss?.send(JSON.stringify({ t: 'fb', l: hub.fb })); }
+      else if (m.t === 'fbdel' && teacher) { hub.fb = []; hub.save(); tell({ t: 'fb', l: [] }); }
       else if (m.t === 'room' && teacher) { if (typeof m.lock === 'boolean') hub.lock = m.lock; if (m.cmd && typeof m.cmd === 'object') hub.cmd = { t: String(m.cmd.t).slice(0, 40), scene: String(m.cmd.scene).slice(0, 20), play: !!m.cmd.play }; hub.save(); hub.all({ t: 'room', room: { lock: hub.lock, cmd: hub.cmd } }); } },
       gone() { if (!id) return; hub.cl.delete(id); hub.pres.delete(id); hub.ch.add(id); id = null; } };
   }

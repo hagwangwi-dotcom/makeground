@@ -5,8 +5,7 @@ Animals (dog, cow, horse, donkey, sheep, goat, pig, deer, camel, hen, rooster, d
   Microsoft Rocketbox - MIT License, Copyright (c) 2020 Microsoft - https://github.com/microsoft/Microsoft-Rocketbox
   Licence text: ../people/LICENSE.txt
 
-Vehicles (car, suv, pickup, bus, ambulance, firetruck), buildings (house, house2, apartment, tower, school, shop,
-firehouse, gas, watertower, bridge) and playground, fountain, hydrant, mailbox, dumpster, streetlamp
+Vehicles (car, suv, pickup, bus, ambulance, firetruck), buildings (gas, watertower, bridge) and playground, fountain, hydrant, mailbox, dumpster, streetlamp
   Gazebo model collection - Nathan Koenig, Cole Biesemeyer, Louise Poubel and contributors
   Creative Commons Attribution 3.0 - https://creativecommons.org/licenses/by/3.0/ - https://github.com/osrf/gazebo_models
 
@@ -23,6 +22,13 @@ Poly Haven (CC0) - https://polyhaven.com
 ambientCG (CC0) - https://ambientcg.com - surface photos: metal, snow
 Godot demo projects (MIT) - https://github.com/godotengine/godot-demo-projects - surface photo: stone
 EZ-Tree (MIT, Copyright (c) 2024 Daniel Greenheck) - https://github.com/dgreenheck/ez-tree
-  tree, tree2, tree3, pine, bush, flower, flower2, flower3, rock, rock2, rock3; surface photo: grass
+  tree, tree2, tree3, pine, bush, shrub, flower, flower2, flower3, rock, rock2, rock3; surface photo: grass
+  siding photo: Poly Haven "brown_planks_04" (CC0)
+rocket "Saturn V", lander "Apollo Lunar Module", rover "Mars 2020 Perseverance Rover", ingenuity "Ingenuity Mars Helicopter",
+  astronaut2 "Astronaut" - courtesy NASA (NASA 3D Resources, free of copyright; NASA does not endorse this program)
+  https://github.com/nasa/NASA-3D-Resources
+cat - by kenchoo and guillaume bolis - CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+rabbit - by CDmir and TinyWorlds (OpenGameArt) - CC0;  robin - by Alexander Popov / Grab3D - CC0
+  cat, rabbit and robin files obtained through https://github.com/thembaxx/mypets
 
 Changes made: resized, simplified, re-posed or joined to this program's joints, recoloured and repacked.

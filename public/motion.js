@@ -1,16 +1,25 @@
+import { Quaternion, Vector3, Euler } from 'three';
+import { PEOPLE } from './people-data.js';
+import { J as JN, moves, sample, world } from './moves.js';
 // 관절 움직임. 각도는 도(°), 앞으로 굽힘·들어 올림이 +. 발이 땅에 닿도록 골반 높이를 관절에서 거꾸로 계산한다.
 const TAU = Math.PI * 2, D = Math.PI / 180, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const bell = (p, c, w) => { let d = Math.abs(((p % 1) + 1) % 1 - c); d = Math.min(d, 1 - d); return Math.exp(-(d * d) / (w * w)); }, ease = t => t * t * (3 - 2 * t);
 // 한쪽 다리의 걷기/달리기 곡선. p=0 발뒤꿈치 닿기, .6 발끝 떼기
 const leg = (p, r) => ({ hip: mix(9 + 23 * cos(p * TAU) - 4 * bell(p, .6, .1), 20 + 40 * cos((p + .06) * TAU), r), knee: mix(4 + 15 * bell(p, .13, .08) + 59 * bell(p, .73, .125), 14 + 30 * bell(p, .13, .1) + 92 * bell(p, .68, .15), r), foot: mix(-7 * bell(p, .06, .045) + 11 * bell(p, .43, .13) - 21 * bell(p, .62, .07) + 4 * bell(p, .9, .1), 12 * bell(p, .16, .12) - 30 * bell(p, .42, .1) - 10 * bell(p, .65, .12), r) });
 function man(u, a, t, v, dt) {
-  const A = {}, S = u.seed, set = (n, x = 0, y = 0, z = 0) => { A[n] = [x * D, y * D, z * D]; }, br = sin(t * 1.7 + S), sw = sin(t * .55 + S * 2), k = u.k; let y = 0, ry = 0, x0 = 0, air = 0, fast = 14;
+  const A = {}, S = u.seed, set = (n, x = 0, y = 0, z = 0) => { A[n] = [x * D, y * D, z * D]; }, br = sin(t * 1.7 + S), sw = sin(t * .55 + S * 2), k = u.k; let y = 0, ry = 0, x0 = 0, y1 = 0, z0 = 0, air = 0, fast = 14; const C = moves(u.sex || 'm');
   // 바탕: 숨쉬기, 무게 옮기기, 가끔 두리번거리기
   const look = clamp(sin(t * .31 + S * 5) * 2.4 - 1.5, 0, 1) * 24 - clamp(sin(t * .23 + S * 3) * 2.6 - 1.7, 0, 1) * 22;
   const arm = (q, f, out, elbow, tw = 0, w = 0) => { const s = q === 'L' ? -1 : 1; set('arm' + q, -f, s * tw, s * out); set('fore' + q, -elbow, 0, 0); set('hand' + q, w, 0, 0); };
   const legs = (q, h, kn, f = 0, out = 1.5) => { const s = q === 'L' ? -1 : 1; set('leg' + q, -h, 0, s * out); set('shin' + q, kn); set('foot' + q, -f, s * 5, -s * out); };
   set('pel', 0, 0, sw * 1.4); x0 = sw * .012; set('chest', br * .7, 0, -sw * 1.8); set('head', -br * .5 + 1, look, sw * .8);
   legs('L', 1 + sw * 1.2, 3 + Math.max(0, sw) * 5, 2, 2); legs('R', 1 - sw * 1.2, 3 + Math.max(0, -sw) * 5, 2, 2); arm('L', 1 + br * .8, 6 + br * .6, 13); arm('R', 1 + br * .8, 6 + br * .6, 14);
+  if (C) { // 녹화 동작이 준비됐으면 그것을 쓴다
+    if (a === 'walk' || a === 'run') { const g = u.base, sp = v || (a === 'run' ? C.jog.v / C.jog.d * g : C.walk.v / C.walk.d * g), r = n => C[n].v / C[n].d * g, n = a === 'run' && !v ? 'jog' : sp < (r('slow') + r('walk')) / 2 ? 'slow' : sp < r('walk') * 1.45 ? 'walk' : sp < (r('jog') + r('run')) / 2 ? 'jog' : 'run', c = C[n]; u.gp = (u.gp + dt * clamp(sp / (c.v * g), .3, 3.2)) % 1; play(n, u.gp); return out(1, n); }
+    const n = { talk: S * 7 % 1 < .5 ? 'talk' : 'talk2', dance: S * 7 % 1 < .5 ? 'dance' : 'dance2', sit: S * 7 % 1 < .5 ? 'sit' : 'sit2', wave: 'wave', clap: 'clap', cheer: 'cheer', laugh: 'laugh', think: 'think', phone: 'phone' }[a];
+    if (n) { if (u.act !== a) { u.act = a; u.t1 = u.fresh && ['dance', 'sit', 'talk', 'clap'].includes(a) ? t - S * 11 : t; } play(n, (t - u.t1) / C[n].d); return out(1, n); } u.act = a;
+    if (a === 'none' || a === 'spin') { const [n, at] = idles(u, C, t); play(n, at); if (a === 'spin') ry = t * 1.9; return out(1, 'idle'); }
+  }
   if (a === 'walk' || a === 'run') {
     const run = a === 'run' ? 1 : clamp((v - 2) / 1.6, 0, 1), am = (v ? clamp(mix(v / 1.35, .8 + v / 12, run), .35, 1.25) : 1) * u.stride, sp = v || (run ? 3.4 : 1.3), len = mix(1.32 * clamp(am, .6, 1.2), 1.5 + sp * .26, run) * k / 1.18;
     u.gp = (u.gp + dt * clamp(sp / len, .3, 3)) % 1; const p = u.gp, L = leg(p, run), R = leg(p + .5, run), c = cos(p * TAU), c2 = cos(p * TAU * 2); fast = 30;
@@ -43,20 +52,25 @@ function man(u, a, t, v, dt) {
     const g = sin(t * 2.1 + S) * .6 + sin(t * 3.7 + S) * .4, h = sin(t * 1.6 + S * 2) * .6 + sin(t * 2.9) * .4; set('chest', 2 + g, h * 4, 0); set('head', g * 4 - 2, h * 9, h * 3); arm('L', 18 + g * 12, 9 + h * 4, 72 + h * 24, 0, g * 12); arm('R', 22 + h * 13, 9 - g * 4, 80 + g * 26, 0, h * 12);
   }
   return out(1);
-  function f0() { return u.fresh ? 1 : 1 - Math.exp(-fast * dt); }
-  function out(ground) {
-    const bl = (t * .27 + S) % 1, b2 = bl < .035 ? sin(bl / .035 * Math.PI) : 0; A.lid = [b2 * 46 * D, 0, 0]; if (u.face) { u.face.set('blink', b2); const k = a === 'talk' ? 1 : 0, q = Math.max(0, sin(t * 11 + S) * .55 + sin(t * 6.3 + S * 2) * .45); u.face.set('aa', k * q * .8); u.face.set('oo', k * Math.max(0, sin(t * 4.7 + S)) * .5); u.face.set('smile', a === 'wave' || a === 'dance' || a === 'clap' || a === 'hop' ? .75 : a === 'none' || a === 'sit' ? .18 : 0); } if (u.J.skt) { const z = A.skt ? 1 : 0, c = u.J.skt.scale; A.skt ||= [0, 0, 0]; c.set(mix(c.x, 1 - .22 * z, f0()), 1, mix(c.z, 1 - .42 * z, f0())); } const f = u.fresh ? 1 : 1 - Math.exp(-fast * dt);
-    if (u.skirt && a !== 'sit') for (const q of 'LR') { const l = A['leg' + q], m = u.skirt * D; if (-l[0] > m) { const c = -l[0] - m; l[0] = -m; A['shin' + q][0] = Math.max(0, A['shin' + q][0] - c * 1.4); } } // 치마는 보폭을 줄인다
-    for (const q of 'LR') if (A['leg' + q]) { A['leg' + q][0] -= A.pel[0]; A['leg' + q][2] -= A.pel[2]; } // 다리는 골반이 기울어도 땅을 기준으로
-    for (const n in A) { const p = u.J[n]; if (!p) continue; const r = p.rotation, q = n === 'lid' ? 1 : f; r.set(mix(r.x, A[n][0], q), mix(r.y, A[n][1], q), mix(r.z, A[n][2], q)); }
-    const P = u.J.pel; if (P) { const g = ground ? low(u) : 0; P.position.x = mix(P.position.x, x0 * k, f); P.position.y = u.base - g + air; } return [y, ry];
+  function out(ground, own) {
+    const T = u.tree ||= tree(u); if (!own) for (let i = 0; i < T.length; i++) { const e = A[T[i].n]; T[i].t.setFromEuler(E.set(...(e || [0, 0, 0]))); }
+    if (!own) for (const q of 'LR') { const i = T.findIndex(j => j.n === 'leg' + q); if (i >= 0) T[i].t.premultiply(Q1.copy(T[0].t).invert()); } // 다리는 골반이 기울어도 땅을 기준으로
+    // 동작이 바뀌면 앞 자세에서 부드럽게 이어 간다
+    const key = own || a; if (u.key !== key) { u.key = key; u.mix = u.fresh || !u.had ? 1 : 0; u.pf = u.J.pel ? u.J.pel.position.clone() : 0; for (const j of T) j.f.copy(j.g.quaternion); } u.had = 1; u.mix = Math.min(1, u.mix + dt / (a === 'jump' ? .12 : a === 'walk' || a === 'run' ? .22 : .38)); const w = ease(u.mix);
+    for (const j of T) w < 1 ? j.g.quaternion.slerpQuaternions(j.f, j.t, w) : j.g.quaternion.copy(j.t);
+    face(own); const p = u.J.pel; if (p) { const l = lowest(u); let py = u.base + y1; if (ground) py = own === 'run' || own === 'jog' ? py - Math.min(0, l + y1) : u.base - l + air; if (w < 1) { p.position.lerpVectors(u.pf, V1.set(x0 * k, py, z0 * k), w); if (ground && own !== 'run' && own !== 'jog') p.position.y = py; } else p.position.set(x0 * k, py, z0 * k); } return [y, ry];
   }
+  function face() { const bl = (t * .27 + S) % 1, b2 = bl < .035 ? sin(bl / .035 * Math.PI) : 0; if (!u.face) return; u.face.set('blink', b2); const k = a === 'talk' || a === 'phone' ? 1 : 0, q = Math.max(0, sin(t * 11 + S) * .55 + sin(t * 6.3 + S * 2) * .45); u.face.set('aa', a === 'laugh' ? .35 + .3 * q : k * q * .8); u.face.set('oo', k * Math.max(0, sin(t * 4.7 + S)) * .5); u.face.set('smile', ['wave', 'dance', 'clap', 'hop', 'cheer', 'laugh'].includes(a) ? .75 : a === 'none' || a === 'sit' ? .18 : 0); }
+  // 녹화 동작을 이 사람의 뼈대에 옮긴다
+  function play(n, at) { const c = C[n], T = u.tree ||= tree(u), p = sample(c, at); for (const j of T) { world(j.i, j.w).multiply(j.r); j.up ? j.t.copy(j.up.w).invert().multiply(j.w) : j.t.copy(j.w); } const g = u.base / u.k; x0 = p.x * g; y1 = p.y * u.base; z0 = p.z * g; return c; }
 }
-// 두 발 가운데 가장 낮은 곳의 높이 (골반이 제자리일 때 바닥 기준)
-function low(u) {
-  let m = 9; const J = u.J, pr = J.pel.rotation, k = u.k; for (const q of 'LR') { const a = J['leg' + q], s = J['shin' + q], f = J['foot' + q]; if (!s) return 0; const r1 = pr.x + a.rotation.x, r2 = r1 + s.rotation.x, r3 = r2 + (f?.rotation.x || 0), sd = q === 'L' ? -1 : 1, l1 = -s.position.y, l2 = f ? -f.position.y : 0, h = u.base + a.position.y * cos(pr.x) + sd * Math.abs(a.position.x) * sin(pr.z) - l1 * cos(r1) * cos(a.rotation.z) - l2 * cos(r2); if (!f) { m = Math.min(m, h - u.sole * cos(r2)); continue; } for (const z of [-.075, .15]) m = Math.min(m, h - (f.userData.h ?? .075 * k) * cos(r3) - z * k * sin(r3)); }
-  return m;
-}
+const E = new Euler(), Q1 = new Quaternion(), V1 = new Vector3(), V2 = new Vector3();
+// 이 사람에게 있는 관절만 골라 위에서 아래 순서로 늘어놓는다
+function tree(u) { const L = []; JN.forEach((n, i) => { const g = u.J[n]; if (!g) return; const up = L.find(j => j.g === g.parent), r = new Quaternion().fromArray((u.q || PEOPLE.adult.q)[i]).normalize().invert(); L.push({ n, i, g, up, r, w: new Quaternion(), t: new Quaternion(), f: new Quaternion() }); }); return L; }
+// 가만히 있을 때는 여러 동작을 사람마다 다른 순서로 이어 붙인다. 모두 같은 자세로 시작하고 끝나 이음매가 없다
+function idles(u, C, t) { const L = u.idle ||= [['idle1', 'idle3', 'idle2', 'idle4'], ['idle2', 'idle4', 'idle3', 'idle1'], ['idle4', 'idle1', 'idle2', 'idle3']][Math.floor(u.seed * 31) % 3], all = L.reduce((s, n) => s + C[n].d, 0); let r = (t + u.seed * 13) % all; for (const n of L) { if (r < C[n].d) return [n, r / C[n].d]; r -= C[n].d; } return [L[0], 0]; }
+// 두 발에서 가장 낮은 곳 (골반이 제자리일 때 바닥 기준)
+function lowest(u) { let m = 9; const J = u.J, pel = J.pel; if (!J.footL || !J.shinL) return 0; for (const q of 'LR') { const c = [J['leg' + q], J['shin' + q], J['foot' + q]], toe = J['toe' + q]; Q1.copy(pel.quaternion); V1.set(0, u.base, 0); for (const g of c) { V1.add(V2.copy(g.position).applyQuaternion(Q1)); Q1.multiply(g.quaternion); } const h = u.sole || c[2].userData.h || .08; for (const z of toe ? [-.055] : [-.075, .13]) m = Math.min(m, V1.y + V2.set(0, -h, z).applyQuaternion(Q1).y); if (toe) { V1.add(V2.copy(toe.position).applyQuaternion(Q1)); m = Math.min(m, V1.y + V2.set(0, -toe.userData.h, 0).applyQuaternion(Q1).y); Q1.multiply(toe.quaternion); m = Math.min(m, V1.y + V2.set(0, -toe.userData.h, .05).applyQuaternion(Q1).y); } } return m; }
 // 네발짐승: 뒷발-앞발-뒷발-앞발 순서의 네 박자 걸음, 빠르면 두 박자 달음질
 function quad(u, a, t, v, dt) {
   if (u.hopper && (a === 'walk' || a === 'run')) a = 'hop'; const J = u.J, S = u.seed, br = sin(t * 2 + S), f = u.fresh ? 1 : 1 - Math.exp(-16 * dt), R = (n, x = 0, y = 0, z = 0) => { const p = J[n]; if (p) p.rotation.set(mix(p.rotation.x, x * D, f), mix(p.rotation.y, y * D, f), mix(p.rotation.z, z * D, f)); }; let y = 0, ry = 0, pitch = 0;
@@ -88,7 +102,9 @@ const plain = (u, a, t) => [a === 'float' ? sin(t * 2) * .18 + .18 : a === 'hop'
 const RIG = { man, quad, bird, rex: bird, fish };
 // v: 실제로 움직이는 빠르기(m/s, 0이면 제자리), idle: 가만히 있을 때 숨쉬기
 export function pose(g, anim, t, v = 0, idle) {
-  const u = g.userData.rig; if (!u) return plain(0, anim, t); const dt = u.t == null ? 0 : clamp(t - u.t, 0, .1); u.fresh = u.t == null; u.t = t; if (anim === 'none' && !idle) { u.t = null; for (const n in u.J) { u.J[n].rotation.set(0, 0, 0); u.J[n].position.copy(u.J[n].userData.at); } return [0, 0]; }
+  const u = g.userData.rig; if (!u) return plain(0, anim, t); const dt = u.t == null ? 0 : clamp(t - u.t, 0, .1); u.fresh = u.t == null; u.t = t; if (anim === 'none' && !idle && u.type === 'man' && moves(u.sex || 'm')) { u.fresh = true; const r = man(u, 'none', u.seed * 5, 0, 0); u.t = null; u.ok = 1; return r; } if (anim === 'none' && !idle) { u.t = null; for (const n in u.J) { u.J[n].quaternion.identity(); u.J[n].position.copy(u.J[n].userData.at); } return [0, 0]; }
   return RIG[u.type](u, anim, t, v, dt);
 }
+// 멈춰 있는 사람도 자연스럽게 서 있도록, 동작을 다 읽은 뒤 한 번 자세를 잡아 준다
+export const stand = g => { const u = g.userData.rig; return u?.type === 'man' && !u.ok && u.t == null && !!moves(u.sex || 'm'); };
 export const rigged = g => !!g.userData.rig;

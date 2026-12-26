@@ -6,7 +6,7 @@ import { waits } from './people.js';
 const url = f => new URL('./real/' + f, import.meta.url).href, DATA = {}, MATS = {};
 export const real = Object.fromEntries(Object.entries(REAL).map(([k, d]) => [k, { ...d, real: k, p: [], ...(INFO[k].J.length ? { j: joints(k, d) } : {}) }]));
 function joints(k, d) {
-  const J = INFO[k].j, o = {}, up = n => n === 'body' || n.startsWith('wheel') ? '' : /^f[lr]$|^h[lr]$/.test(n) || /^leg/.test(n) ? '' : /^([fh][lr])2$/.test(n) ? n.slice(0, 2) : /^([fh][lr])3$/.test(n) ? n.slice(0, 2) + '2' : /^h[lr]4$/.test(n) ? n.slice(0, 2) + '3' : n === 'head' ? (J.neck ? 'neck' : 'body') : /^ear/.test(n) ? 'head' : n === 'tail2' ? 'tail' : n === 'tail3' ? 'tail2' : /^shin/.test(n) ? 'leg' + n.at(-1) : /^toe/.test(n) ? 'shin' + n.at(-1) : 'body';
+  const J = INFO[k].j, o = {}, MAN = { pel: '', chest: 'pel', head: 'chest', armL: 'chest', armR: 'chest', foreL: 'armL', foreR: 'armR', handL: 'foreL', handR: 'foreR', legL: 'pel', legR: 'pel', shinL: 'legL', shinR: 'legR', footL: 'shinL', footR: 'shinR' }, up = n => d.rig === 'man' ? MAN[n] : n === 'body' || n.startsWith('wheel') ? '' : /^f[lr]$|^h[lr]$/.test(n) || /^leg/.test(n) ? '' : /^([fh][lr])2$/.test(n) ? n.slice(0, 2) : /^([fh][lr])3$/.test(n) ? n.slice(0, 2) + '2' : /^h[lr]4$/.test(n) ? n.slice(0, 2) + '3' : n === 'head' ? (J.neck ? 'neck' : 'body') : /^ear/.test(n) ? 'head' : n === 'tail2' ? 'tail' : n === 'tail3' ? 'tail2' : /^shin/.test(n) ? 'leg' + n.at(-1) : /^toe/.test(n) ? 'shin' + n.at(-1) : 'body';
   for (const n in J) { const u = up(n); o[n] = u && J[u] ? [...J[n], u] : J[n]; } return o;
 }
 function load(k) {

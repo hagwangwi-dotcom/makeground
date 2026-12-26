@@ -15,12 +15,16 @@ export class ServerNet {
       else if (m.t === 'joined') { clearTimeout(late); this.me = m.me; this.peersM.clear(); const old = this.docs; this.docs = new Map(m.parts); if (this.ok) { this.ok({ teacher: m.teacher, parts: this.docs, room: m.room }); this.ok = this.no = null; } else { h.room(m.room); for (const [k, j] of this.docs) if (old.get(k) !== j) h.part(k, j); for (const k of old.keys()) if (!this.docs.has(k)) h.part(k, null); } if (this.last) this.presence(this.last); h.up(true); }
       else if (m.t === 'set') { m.j === null ? this.docs.delete(m.k) : this.docs.set(m.k, m.j); const a = m.by === this.me && this.acks.get(m.a); if (a) { this.acks.delete(m.a); a.ok(); } else h.part(m.k, m.j); }
       else if (m.t === 'no') { const a = this.acks.get(m.a); this.acks.delete(m.a); a?.no(err(m.e)); }
+      else if (m.t === 'fbok') { const a = this.acks.get(m.a); this.acks.delete(m.a); m.ok ? a?.ok() : a?.no(err('slow')); }
+      else if (m.t === 'fb') h.fb?.(m.l);
       else if (m.t === 'room') h.room(m.room);
       else if (m.t === 'pres') { for (const [id, d] of m.d) d ? this.peersM.set(id, d) : this.peersM.delete(id); this.tell(); } };
     ws.onclose = () => { clearTimeout(late); for (const a of this.acks.values()) a.no(err('unavailable')); this.acks.clear(); if (!this.open) return; if (this.no) { this.no(err('fail')); this.no = this.ok = null; this.open = false; return; } this.h.up(false); this.peersM.clear(); this.tell(); setTimeout(() => this.open && this.dial(), 1200 + Math.random() * 2000); };
   }
   tell() { this.h.peers([...this.peersM].filter(p => p[0] !== this.me).map(([id, d]) => ({ id, d }))); }
   put(k, j) { return new Promise((ok, no) => { if (this.ws?.readyState !== 1) return no(err('unavailable')); const a = ++this.n; this.acks.set(a, { ok, no }); this.ws.send(JSON.stringify({ t: 'set', k, j, a })); }); }
+  say(f) { return new Promise((ok, no) => { if (this.ws?.readyState !== 1) return no(err('unavailable')); const a = ++this.n; this.acks.set(a, { ok, no }); this.ws.send(JSON.stringify({ t: 'fb', f, a })); }); }
+  clearSay() { this.ws?.readyState === 1 && this.ws.send(JSON.stringify({ t: 'fbdel' })); }
   peek(k) { return this.docs.get(k) ?? null; }
   async room(p) { this.ws.send(JSON.stringify({ t: 'room', ...p })); }
   presence(d) { this.last = d; if (this.ws?.readyState === 1 && this.me) this.ws.send(JSON.stringify({ t: 'pres', d })); }

@@ -6,7 +6,7 @@ export const EVENTS = {
   key: { l: '{key} 키를 누르면', f: { key: ['key', '1'] } }, signal: { l: '{name} 신호를 받으면', f: { name: ['text', '출발'] } },
 };
 const T = ['obj', 'self'], DIR = [['f', '앞으로'], ['b', '뒤로'], ['l', '왼쪽으로'], ['r', '오른쪽으로'], ['u', '위로'], ['d', '아래로']];
-export const ANIMS = [['none', '가만히'], ['walk', '걷기'], ['run', '달리기'], ['sit', '앉기'], ['talk', '이야기하기'], ['clap', '박수 치기'], ['wave', '손 흔들기'], ['dance', '춤추기'], ['float', '둥둥 뜨기'], ['spin', '빙글빙글'], ['hop', '통통 뛰기']];
+export const ANIMS = [['none', '가만히'], ['walk', '걷기'], ['run', '달리기'], ['sit', '앉기'], ['talk', '이야기하기'], ['clap', '박수 치기'], ['cheer', '환호하기', 1], ['laugh', '웃기', 1], ['think', '생각하기', 1], ['phone', '휴대폰 쓰기', 1], ['wave', '손 흔들기'], ['dance', '춤추기'], ['float', '둥둥 뜨기'], ['spin', '빙글빙글'], ['hop', '통통 뛰기']];
 export const BLOCKS = {
   move: { c: 'motion', l: '{o} {dir} {n} m 이동, {s} 초', f: { o: T, dir: [DIR, 'f'], n: ['num', 2], s: ['num', 1] } },
   turn: { c: 'motion', l: '{o} {dir} {n} 도 돌기, {s} 초', f: { o: T, dir: [[['l', '왼쪽으로'], ['r', '오른쪽으로']], 'l'], n: ['num', 90], s: ['num', 1] } },

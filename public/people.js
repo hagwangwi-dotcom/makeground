@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { PEOPLE } from './people-data.js';
 import { enhance } from './look.js';
-const J = ['pel', 'chest', 'head', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR', 'legL', 'legR', 'shinL', 'shinR', 'footL', 'footR'], UP = { chest: 'pel', head: 'chest', armL: 'chest', armR: 'chest', foreL: 'armL', foreR: 'armR', handL: 'foreL', handR: 'foreR', legL: 'pel', legR: 'pel', shinL: 'legL', shinR: 'legR', footL: 'shinL', footR: 'shinR' };
+import { J } from './moves.js';
+const UP = { sp1: 'pel', chest: 'sp1', neck: 'chest', head: 'neck', ...Object.fromEntries(['L', 'R'].flatMap(q => [['clav', 'chest'], ['arm', 'clav' + q], ['fore', 'arm' + q], ['hand', 'fore' + q], ['fin', 'hand' + q], ['fi2', 'fin' + q], ['th', 'hand' + q], ['leg', 'pel'], ['shin', 'leg' + q], ['foot', 'shin' + q], ['toe', 'foot' + q]].map(([a, b]) => [a + q, b]))) };
 const url = f => new URL('./people/' + f, import.meta.url).href, DATA = {}, MATS = {};
 export const waits = new Set(), OLD = { kid: '#ff7a45', girl: '#ef5f86', adult: '#2f8f84', grandma: '#a55fb5', explorer: '#c9a15b' };
-export const people = Object.fromEntries(Object.entries(PEOPLE).map(([k, d]) => [k, { n: d.n, c: 'people', k: d.top, old: OLD[k], photo: k, rig: 'man', ks: d.j.pel[1] / .7, stride: 1, col: [.27, d.h * .96], p: [], j: Object.fromEntries(J.map(n => [n, UP[n] ? [...d.j[n], UP[n]] : d.j[n]])) }]));
+export const people = Object.fromEntries(Object.entries(PEOPLE).map(([k, d]) => [k, { n: d.n, c: 'people', k: d.top, old: OLD[k], photo: k, rig: 'man', q: d.q, sex: d.s, ks: d.j.pel[1] / .7, stride: 1, col: [.27, d.h * .96], p: [], j: Object.fromEntries(J.map(n => [n, UP[n] ? [...d.j[n], UP[n]] : d.j[n]])) }]));
 const headOf = k => PEOPLE[k].mats.find(m => m[1] === 'head')[0];
 // 한 번 읽은 사람은 여러 명이 함께 쓴다
 function load(k) {
