@@ -1,0 +1,43 @@
+// 얼굴 그림(입술·눈썹·주름·홍조)과 머리카락 다발
+import * as THREE from 'three';
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+export const FACES = {}; const TX = {};
+const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+// 좌표는 머리 단위: 가로 -.45~.45, 세로 .55~-.55
+export function faceTex(id) {
+  return TX[id] ||= (() => {
+    const o = FACES[id], W = 512, H = 640, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), X = v => (v + .45) / .9 * W, Y = v => (.55 - v) / 1.1 * H, U = W / .9, r = rng(id.length * 77 + 5), rgb = (h, a) => new THREE.Color(h).getStyle().replace('rgb(', 'rgba(').replace(')', ',' + a + ')');
+    x.fillStyle = o.skin; x.fillRect(0, 0, W, H); const blob = (a, b, rx, ry, col, al) => { x.save(); x.translate(X(a), Y(b)); x.scale(rx * U, ry * U); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, rgb(col, al)); g.addColorStop(.5, rgb(col, al * .5)); g.addColorStop(1, rgb(col, 0)); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore(); };
+    const red = mix(o.skin, '#c0392b', .55), dk = mix(o.skin, '#4a2416', .6), lt = mix(o.skin, '#ffffff', .55);
+    for (const d of [-1, 1]) { blob(d * .21, -.1, .13, .1, red, o.blush ?? .3); blob(d * .165, .045, .13, .085, dk, .2); blob(d * .1, .05, .05, .06, dk, .2); blob(d * .16, -.035, .1, .03, dk, .1); blob(d * .2, -.03, .09, .035, lt, .18); } blob(0, -.1, .06, .05, red, .2); blob(0, .22, .2, .1, lt, .14); blob(0, -.01, .02, .1, lt, .2); blob(0, -.4, .08, .05, lt, .12); blob(0, -.325, .09, .02, dk, .16);
+    // 살결
+    for (let i = 0; i < 2600; i++) { x.fillStyle = rgb(r() < .5 ? dk : lt, .035 + r() * .05); const s = .6 + r() * 1.5; x.fillRect(r() * W, r() * H, s, s); }
+    if (o.freckle) for (let i = 0; i < 46; i++) { const d = r() < .5 ? -1 : 1; x.fillStyle = rgb(dk, .16 + r() * .16); x.beginPath(); x.arc(X(d * (.06 + r() * .19)), Y(-.03 - r() * .1), .8 + r() * 1.1, 0, 7); x.fill(); }
+    if (o.beard) for (let i = 0; i < 5200; i++) { const a = (r() - .5) * .62, b = -.2 - r() * .3; if (Math.abs(a) < .11 && b > -.292 && b < -.215) continue; if (b > -.24 && Math.abs(a) < .17 && Math.abs(a) > .12) continue; x.fillStyle = rgb(o.hair, (.1 * o.beard + r() * .14) * Math.min(1, (-.2 - b) / .07)); x.fillRect(X(a), Y(b), 1, 1.8); }
+    // 콧구멍과 콧방울 그늘
+    for (const d of [-1, 1]) { x.save(); x.translate(X(d * .024), Y(-.139)); x.rotate(d * .3); x.fillStyle = rgb('#3a1710', .75); x.beginPath(); x.ellipse(0, 0, .0135 * U, .0065 * U, 0, 0, 7); x.fill(); x.restore(); x.strokeStyle = rgb(dk, .5); x.lineWidth = 2; x.beginPath(); x.moveTo(X(d * .058), Y(-.088)); x.quadraticCurveTo(X(d * .072), Y(-.118), X(d * .054), Y(-.134)); x.stroke(); }
+    // 입술
+    const w = .108 * (o.mouth || 1), lip = (f, col, al) => { x.fillStyle = rgb(col, al); x.beginPath(); f(); x.fill(); }; const up = () => { x.moveTo(X(-w), Y(-.243)); x.bezierCurveTo(X(-w * .6), Y(-.226), X(-.034), Y(-.212), X(-.018), Y(-.213)); x.quadraticCurveTo(X(0), Y(-.223), X(.018), Y(-.213)); x.bezierCurveTo(X(.034), Y(-.212), X(w * .6), Y(-.226), X(w), Y(-.243)); x.bezierCurveTo(X(w * .4), Y(-.252), X(-w * .4), Y(-.252), X(-w), Y(-.243)); }, lo = () => { x.moveTo(X(-w), Y(-.243)); x.bezierCurveTo(X(-w * .4), Y(-.252), X(w * .4), Y(-.252), X(w), Y(-.243)); x.bezierCurveTo(X(w * .62), Y(-.291), X(-w * .62), Y(-.291), X(-w), Y(-.243)); };
+    x.filter = 'blur(1.4px)'; lip(up, mix(o.lip, '#5a2018', .16), .82); lip(lo, o.lip, .78); x.filter = 'none'; blob(0, -.266, .045, .009, '#ffffff', .28); for (let i = 0; i < 46; i++) { const a = (r() - .5) * w * 1.7; x.strokeStyle = rgb(dk, .1); x.lineWidth = 1; x.beginPath(); x.moveTo(X(a), Y(-.224 - r() * .01)); x.lineTo(X(a * 1.03), Y(-.272 + r() * .01)); x.stroke(); }
+    x.strokeStyle = rgb('#4a1c16', .7); x.lineWidth = 2.6; x.lineCap = 'round'; x.beginPath(); x.moveTo(X(-w * 1.03), Y(-.241)); x.bezierCurveTo(X(-w * .4), Y(-.2535), X(-.02), Y(-.2445), X(0), Y(-.2475)); x.bezierCurveTo(X(.02), Y(-.2445), X(w * .4), Y(-.2535), X(w * 1.03), Y(-.241)); x.stroke(); for (const d of [-1, 1]) blob(d * w * 1.06, -.242, .02, .016, dk, .35);
+    // 쌍꺼풀 선, 눈 밑
+    for (const d of [-1, 1]) { x.strokeStyle = rgb(dk, .5); x.lineWidth = 1.8; x.beginPath(); x.moveTo(X(d * .09), Y(.062)); x.bezierCurveTo(X(d * .12), Y(.117), X(d * .2), Y(.12), X(d * .25), Y(.056)); x.stroke(); }
+    // 눈썹: 결을 따라 한 올씩
+    const bw = o.brow || 1; for (const d of [-1, 1]) for (let i = 0; i < 190; i++) { const t = r(), a = .068 + t * .2, mid = .148 + Math.sin(t * 2.5) * .028 * (o.arch || 1) - t * t * .035, th = .017 * bw * (1 - t * .72) * (t < .1 ? .55 + t * 4.5 : 1), b = mid + (r() - .5) * 2 * th, l = .024 + r() * .012, an = .95 - t * 1.05; x.strokeStyle = rgb(mix(o.hair, '#000000', r() * .25), .5 + r() * .35); x.lineWidth = 1 + r() * .7; x.beginPath(); x.moveTo(X(d * a), Y(b)); x.quadraticCurveTo(X(d * (a + l * .5)), Y(b + l * .5 * an + .003), X(d * (a + l)), Y(b + l * .6 * an)); x.stroke(); }
+    if (o.old) { x.filter = 'blur(1px)'; const ln = (p, al, lw = 2) => { x.strokeStyle = rgb(dk, al); x.lineWidth = lw; x.beginPath(); x.moveTo(X(p[0]), Y(p[1])); x.quadraticCurveTo(X(p[2]), Y(p[3]), X(p[4]), Y(p[5])); x.stroke(); }; for (const d of [-1, 1]) { ln([d * .075, -.115, d * .135, -.17, d * .142, -.235], .42, 2.6); for (const [a, b] of [[.05, .02], [.028, .012], [.005, -.012]]) ln([d * .262, a, d * .295, b + .012, d * .325, b], .3); ln([d * .1, -.012, d * .17, -.045, d * .24, -.005], .28); ln([d * .13, -.275, d * .142, -.31, d * .125, -.345], .28); } for (const b of [.225, .262, .297]) ln([-.19, b, 0, b + .016, .19, b], .2); for (let i = 0; i < 9; i++) blob((r() - .5) * .6, .1 + r() * .2 - (i > 5 ? .3 : 0), .012, .01, dk, .22); x.filter = 'none'; }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  })();
+}
+// 가닥이 보이는 머리카락 다발 (끝으로 갈수록 성글게)
+export const hairTex = solid => TX['h' + solid] ||= (() => { const W = 256, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), r = rng(solid ? 3 : 9); if (solid) { x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, W, H); } x.lineCap = 'round';
+  for (let i = 0; i < (solid ? 420 : 170); i++) { const a = r() * W, v = 110 + r() * 145 | 0, e = solid ? H + 20 : H * (.62 + .38 * r() ** .5), s = (r() - .5) * 14; const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgb(${v * .72 | 0},${v * .72 | 0},${v * .72 | 0})`); g.addColorStop(.35, `rgb(${v},${v},${v})`); g.addColorStop(1, `rgb(${v * .85 | 0},${v * .85 | 0},${v * .85 | 0})`); const m = solid ? 1 : 1 - .72 * ((a / W - .5) * 2) ** 4; for (const dx of solid ? [0, W, -W] : [0]) { let px = a * (solid ? 1 : .92) + (solid ? 0 : W * .04) + dx; x.strokeStyle = g; x.lineWidth = 1 + r() * 2.4; x.beginPath(); x.moveTo(px, solid ? -10 : 0); x.quadraticCurveTo(px + s, H * .5, px + s * .4 + (solid ? -s * .4 : 0), e * m); x.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (solid) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+// 다발 하나는 두피에서 시작해 결을 따라 흐르는 좁은 띠
+export function cards(L) {
+  const P = [], N = [], UV = [], K = [], I = [], S = 8, v = () => new THREE.Vector3(), T = v(), Q = v(), R = v();
+  for (const c of L) { const p = c.p, b = P.length / 3, n = p.length; for (let i = 0; i < n; i++) { const t = i / (n - 1); T.copy(p[Math.min(n - 1, i + 1)]).sub(p[Math.max(0, i - 1)]).normalize(); R.copy(p[i]).sub(c.o || Q.set(0, p[i].y * .55, -.03)).normalize(); const sd = v().crossVectors(T, R).normalize().multiplyScalar(-1), w = c.w * (c.taper ? 1 - t * c.taper : 1) * (c.root ? c.root + (1 - c.root) * Math.min(1, t * 3.2) : 1) * (.72 + .28 * Math.sin(Math.min(1, t * 2.4) * Math.PI / 2)); for (let j = 0; j < 3; j++) { const u = j - 1, e = p[i].clone().addScaledVector(sd, u * w / 2).addScaledVector(R, -Math.abs(u) * w * .13); P.push(e.x, e.y, e.z); const m = R.clone().addScaledVector(sd, u * .2).normalize(); N.push(m.x, m.y, m.z); UV.push(clamp(c.u + u * c.uw / 2, 0, 1), 1 - t); const k = c.k * (.62 + .5 * Math.min(1, t * 2.2)); K.push(k, k, k); } }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < 2; j++) { const a = b + i * 3 + j, d = a + 3; I.push(a, d, a + 1, d, d + 1, a + 1); } }
+  const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['uv', UV, 2], ['color', K, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(I); return g;
+}
+export { rng };

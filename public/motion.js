@@ -36,15 +36,16 @@ function man(u, a, t, v, dt) {
   } else if (a === 'spin') {
     ry = t * 1.9; const p = t * 1.9 / TAU * 4, l = q => bell(p + q, .25, .17); legs('L', 5 + l(0) * 22, 8 + l(0) * 40, 3 - l(0) * 16, 4); legs('R', 5 + l(.5) * 22, 8 + l(.5) * 40, 3 - l(.5) * 16, 4); set('chest', -2, 8, 3); set('head', -5, 14, 4); arm('L', 6, 72 + br * 4, 16, 0, -8); arm('R', 6, 78 - br * 4, 16, 0, -8);
   } else if (a === 'sit') {
-    set('pel', -5); set('chest', 7 + br); set('head', br * -.5 - 1, look * 1.2); legs('L', 85, 82, 0, 5); legs('R', 84 + sw, 78 + sw * 3, 0, 5); arm('L', 27, 3, 46, 0, 14); arm('R', 26, 3, 45, 0, 14);
+    set('pel', -5); set('chest', 7 + br); set('head', br * -.5 - 1, look * 1.2); legs('L', 85, 82, 0, 5); legs('R', 84 + sw, 78 + sw * 3, 0, 5); if (u.J.skt) A.skt = [-83 * D, 0, 0]; arm('L', 27, 3, 46, 0, 14); arm('R', 26, 3, 45, 0, 14);
   } else if (a === 'clap') {
     const h = Math.abs(sin(t * 7.5 + S)); set('chest', 1 + h); set('head', -3 + h * 2, 0, sw * 3); for (const q of 'LR') { const s = q === 'L' ? -1 : 1; A['arm' + q] = [-40 * D, 0, s * (10 + h * 13) * D]; A['fore' + q] = [-62 * D, 0, -s * (50 - h * 17) * D]; A['hand' + q] = [-8 * D, 0, 0]; }
   } else if (a === 'talk') {
     const g = sin(t * 2.1 + S) * .6 + sin(t * 3.7 + S) * .4, h = sin(t * 1.6 + S * 2) * .6 + sin(t * 2.9) * .4; set('chest', 2 + g, h * 4, 0); set('head', g * 4 - 2, h * 9, h * 3); arm('L', 18 + g * 12, 9 + h * 4, 72 + h * 24, 0, g * 12); arm('R', 22 + h * 13, 9 - g * 4, 80 + g * 26, 0, h * 12);
   }
   return out(1);
+  function f0() { return u.fresh ? 1 : 1 - Math.exp(-fast * dt); }
   function out(ground) {
-    const bl = (t * .27 + S) % 1, b2 = bl < .035 ? sin(bl / .035 * Math.PI) : 0; A.lid = [b2 * 46 * D, 0, 0]; const f = u.fresh ? 1 : 1 - Math.exp(-fast * dt);
+    const bl = (t * .27 + S) % 1, b2 = bl < .035 ? sin(bl / .035 * Math.PI) : 0; A.lid = [b2 * 46 * D, 0, 0]; if (u.face) { u.face.set('blink', b2); const k = a === 'talk' ? 1 : 0, q = Math.max(0, sin(t * 11 + S) * .55 + sin(t * 6.3 + S * 2) * .45); u.face.set('aa', k * q * .8); u.face.set('oo', k * Math.max(0, sin(t * 4.7 + S)) * .5); u.face.set('smile', a === 'wave' || a === 'dance' || a === 'clap' || a === 'hop' ? .75 : a === 'none' || a === 'sit' ? .18 : 0); } if (u.J.skt) { const z = A.skt ? 1 : 0, c = u.J.skt.scale; A.skt ||= [0, 0, 0]; c.set(mix(c.x, 1 - .22 * z, f0()), 1, mix(c.z, 1 - .42 * z, f0())); } const f = u.fresh ? 1 : 1 - Math.exp(-fast * dt);
     if (u.skirt && a !== 'sit') for (const q of 'LR') { const l = A['leg' + q], m = u.skirt * D; if (-l[0] > m) { const c = -l[0] - m; l[0] = -m; A['shin' + q][0] = Math.max(0, A['shin' + q][0] - c * 1.4); } } // 치마는 보폭을 줄인다
     for (const q of 'LR') if (A['leg' + q]) { A['leg' + q][0] -= A.pel[0]; A['leg' + q][2] -= A.pel[2]; } // 다리는 골반이 기울어도 땅을 기준으로
     for (const n in A) { const p = u.J[n]; if (!p) continue; const r = p.rotation, q = n === 'lid' ? 1 : f; r.set(mix(r.x, A[n][0], q), mix(r.y, A[n][1], q), mix(r.z, A[n][2], q)); }
