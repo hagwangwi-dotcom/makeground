@@ -5,6 +5,7 @@ import { RIDES } from './rides.js';
 import { shape, material, bake, mute } from './shapes.js';
 import { person, nz, geo, loft, strand, belt, strap } from './living.js';
 import { people, dress, undress, redress } from './people.js';
+import { real, place as placeReal, recolorReal, removeReal } from './real.js';
 import { ANIMALS } from './animals.js';
 import { CARS } from './cars.js';
 export { pose } from './motion.js';
@@ -29,7 +30,7 @@ export const MODELS = {
   ...ANIMALS,
   tree: { n: '나무', c: 'nature', k: '#5cab54', col: [.28, 2.6], p: [['trunk', 'bark|#8a6242', [0, .85, 0], [.62, 1.7, .62]], ...[[.36, 1.5, .1, 40], [-.36, 1.45, -.06, -44], [.05, 1.6, .32, 0]].map(([x, y, z, a]) => ['cap', 'bark|#8a6242', [x, y, z], [.13, .85, .13], [z > .2 ? 38 : 0, 0, -a]]), ['low', 'leaf|*', [0, 2.5, 0], [1.9, 1.6, 1.85]], ['low', 'leaf|*', [.68, 2.05, .24], [1.3, 1.1, 1.25], [0, 60, 0]], ['low', 'leaf|*', [-.66, 2.02, -.18], [1.35, 1.15, 1.3], [0, 130, 0]], ['low', 'leaf|*', [.1, 2.02, .66], [1.15, .95, 1.1], [0, 200, 0]], ['low', 'leaf|*', [-.08, 2.05, -.66], [1.15, 1, 1.1], [0, 290, 0]], ...ring(7, (a, i) => [['sph', 'gloss|#e2453a', [Math.sin(a) * .95, 1.85 + (i % 3) * .28, Math.cos(a) * .92], [.13, .13, .13]]])] },
   pine: { n: '소나무', c: 'nature', k: '#2f7d5b', col: [.25, 3], p: [['trunk', 'bark|#6d4a33', [0, .7, 0], [.46, 1.4, .46]], ...[[.95, 1.9], [1.35, 1.62], [1.75, 1.34], [2.14, 1.06], [2.5, .78], [2.84, .48]].flatMap(([y, w], i) => [['needle', 'leaf|*', [0, y, 0], [w, .62, w], [0, i * 50, 0]], ['con', 'leaf|*', [0, y + .22, 0], [w * .72, .62, w * .72]]]), ...ring(6, (a, i) => [['sph', 'bark|#7a5230', [Math.sin(a) * (.72 - i * .06), 1 + i * .3, Math.cos(a) * (.72 - i * .06)], [.09, .16, .09]]])] },
-  palm: { n: '야자수', c: 'nature', k: '#4fae5b', col: [.22, 3], p: [...row(11, i => [['tap', 'bark|#b08a5c', [Math.sin(i * .16) * .28, .14 + i * .27, 0], [.36 - i * .012, .3, .36 - i * .012], [180, 0, i * 1.5]]]), ...ring(9, (a, i) => { const L = 1.75 - (i % 2) * .25; return [['blade', 'leaf|*', [.28 + Math.sin(a) * L * .48, 2.98 + (i % 2) * .14, Math.cos(a) * L * .48], [.52, .55, L], [i % 2 ? -4 : 14, a * 57.3, 0]], ['cap', 'matte|#8dbb52', [.28 + Math.sin(a) * .5, 3.2, Math.cos(a) * .5], [.025, .9, .025], [80, 0, 0]].map((v, k) => k === 4 ? [80, a * 57.3, 0] : v)]; }), ...ring(4, a => [['sph', 'bark|#6b4527', [.28 + Math.sin(a) * .17, 2.86, Math.cos(a) * .17], [.24, .26, .24]]])] },
+  palm: { n: '야자수', c: 'nature', k: '#3d7a36', col: [.22, 3], p: [...row(11, i => [['tap', 'bark|#b08a5c', [Math.sin(i * .16) * .28, .14 + i * .27, 0], [.36 - i * .012, .3, .36 - i * .012], [180, 0, i * 1.5]]]), ...ring(9, (a, i) => { const L = 1.75 - (i % 2) * .25; return [['blade', 'leaf|*', [.28 + Math.sin(a) * L * .48, 2.98 + (i % 2) * .14, Math.cos(a) * L * .48], [.52, .55, L], [i % 2 ? -4 : 14, a * 57.3, 0]], ['cap', 'matte|#8dbb52', [.28 + Math.sin(a) * .5, 3.2, Math.cos(a) * .5], [.025, .9, .025], [80, 0, 0]].map((v, k) => k === 4 ? [80, a * 57.3, 0] : v)]; }), ...ring(4, a => [['sph', 'bark|#6b4527', [.28 + Math.sin(a) * .17, 2.86, Math.cos(a) * .17], [.24, .26, .24]]])] },
   flower: { n: '꽃', c: 'nature', k: '#ff6f91', solid: 0, p: [...bloom(0, 0, .52, 'skin|*', 1.1), ...bloom(.26, -.1, .38, 'skin|*'), ...bloom(-.24, .06, .42, 'skin|#fff3f6'), ...ring(9, a => [['blade', 'leaf|#5aa84e', [Math.sin(a) * .17, .09, Math.cos(a) * .17], [.07, .22, .3], [0, a * 57.3, 0]]])] },
   rock: { n: '바위', c: 'nature', k: '#8f949c', p: [['rock', 'crag|*', [0, .34, 0], [1.2, .95, 1]], ['rock', 'crag|*', [.5, .18, .24], [.62, .52, .56], [0, 80, 20]], ['rock', 'crag|*', [-.45, .13, .34], [.42, .34, .4], [30, 0, 60]], ...[[-.16, .73, .06, .5], [.5, .4, .22, .3]].map(([x, y, z, s]) => ['puff', 'fur|#6f9a4c', [x, y, z], [s, .13, s * .8]])] },
   mush: { n: '버섯', c: 'nature', k: '#e5483f', p: [['trunk', 'plaster|#fff1d9', [0, .3, 0], [.42, .62, .42]], ['skirt', 'plaster|#ffe9c8', [0, .43, 0], [.42, .12, .42]], ['half', 'gloss|*', [0, .55, 0], [1, .8, 1]], ['cyl', 'cloth|#f6dcb4', [0, .545, 0], [.93, .04, .93]], ...ring(20, a => [['box', 'matte|#e6c594', [Math.sin(a) * .28, .52, Math.cos(a) * .28], [.012, .03, .32], [0, a * 57.3, 0]]]), ...[[0, 0], [1, .24], [2.3, .28], [3.6, .25], [4.9, .3], [.4, .39], [1.7, .4], [3, .4], [4.3, .4], [5.6, .39]].map(([a, r]) => ['sph', 'plaster|#fffdf6', [Math.sin(a) * r, .55 + Math.sqrt(1 - (r * 2) ** 2) * .4, Math.cos(a) * r], [.15, .05, .15], [Math.cos(a) * r * 110, 0, -Math.sin(a) * r * 110]])] },
@@ -61,7 +62,8 @@ export const MODELS = {
   text: { n: '글자', c: 'shape', k: '#ff5a3c', text: '안녕!', solid: 0, p: [], label: [0, .6, 0, 4, 1], free: 1 },
 };
 // 기본색도 차분한 톤으로. 예전 작품에 저장된 기본색은 app.js에서 새 톤으로 바꿔 읽는다.
-for (const d of Object.values(MODELS)) { if (d.photo) { d.old2 = d.old && mute(d.old, .5); continue; } d.old = d.k; if (d.c === 'animal' || d.c === 'ride') continue; d.k = mute(d.k, .5); if (d.ride || d.c === 'park') d.k = mute(d.old, .52, .54); }
+for (const k in real) real[k].old = MODELS[k]?.k, MODELS[k] = real[k]; // 실사 자료가 있는 것은 바꿔 넣는다
+for (const d of Object.values(MODELS)) { if (d.photo || d.real) { d.old2 = d.old && mute(d.old, .5); continue; } d.old = d.k; if (d.c === 'animal' || d.c === 'ride') continue; d.k = mute(d.k, .5); if (d.ride || d.c === 'park') d.k = mute(d.old, .52, .54); }
 function labelMesh(text, L, free, color) {
   const lines = String(text || ' ').split('\n').slice(0, 5), c = document.createElement('canvas'), x = c.getContext('2d');
   const F = s => `700 ${s}px "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
@@ -84,22 +86,22 @@ export function build(o) {
     const m = part(q), j = q[5];
     if (j && j !== 'glow' && d.j?.[j]) { const v = pivot(j); m.position.sub(v.userData.o); v.add(m); } else g.add(m);
   }
-  if (d.photo) for (const n in d.j) pivot(n);
+  if (d.photo || d.real) for (const n in d.j) pivot(n);
   const cols = d.col === 'parts' ? g.children.map(m => new THREE.Box3().setFromObject(m)) : null;
   const moving = (d.ride || d.tick)?.({ part, raw, o }); if (moving) { moving.tick(0); g.add(moving.root); }
   bake(g, o.kind);
   if (d.label) { g.add(labelMesh(o.text, d.label, d.free, o.color)); if (d.c === 'park') { const L = d.label, h = new THREE.Mesh(new THREE.PlaneGeometry(L[3] + .1, L[4] + .06), mat('sign|#efdcb2')); h.position.set(L[0], L[1], L[2] - .004); h.userData.own = 1; g.add(h); } }
   if (d.light) { const l = new THREE.PointLight('#ffd98a', 6, 9, 1.6); l.position.y = 2.8; g.add(l); }
   g.userData = { id: o.id, mats, moving, rig: d.rig && { type: d.rig, J: piv, k: d.ks || 1, seed: [...String(o.id || 'a')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) / 97, gp: 0, base: d.j.pel?.[1] || 0, stride: d.stride || 1, skirt: d.skirt, size: d.size || 1, wag: d.wag ?? 8, graze: d.graze || 0, hopper: d.hopper, sole: d.sole || 0 }, wheels: d.wheels && Object.entries(piv).filter(([n]) => n.startsWith('wheel')).map(([, v]) => v) };
-  if (d.photo) dress(o, g, piv);
+  if (d.photo) dress(o, g, piv); else if (d.real) placeReal(o, g, piv);
   const box = new THREE.Box3().setFromObject(g); // 충돌 상자(모델 좌표)
   g.userData.cols = cols || (Array.isArray(d.col) ? [new THREE.Box3(new THREE.Vector3(-d.col[0], 0, -d.col[0]), new THREE.Vector3(d.col[0], d.col[1], d.col[0]))] : [box]);
   g.userData.box = box;
   return g;
 }
-export function recolor(g, c) { if (g.userData.face) return redress(g, c); for (const [k, m] of Object.entries(g.userData.mats)) if (k.endsWith('*')) { m.color.set(c); if (k.startsWith('glow')) m.emissive.set(c); } }
+export function recolor(g, c) { if (g.userData.face) return g.userData.face.real ? recolorReal(g, c) : redress(g, c); for (const [k, m] of Object.entries(g.userData.mats)) if (k.endsWith('*')) { m.color.set(c); if (k.startsWith('glow')) m.emissive.set(c); } }
 export function dispose(g) {
-  if (g.userData.face) undress(g);
+  if (g.userData.face) g.userData.face.real ? removeReal(g) : undress(g);
   g.traverse(m => { if (m.userData.tmp) m.geometry.dispose(); if (m.userData.own) { m.material.map?.dispose(); m.geometry.dispose(); m.material.dispose(); } });
   Object.values(g.userData.mats || {}).forEach(m => m.dispose());
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { enhance } from './look.js';
+import { PHOTO, wearPhoto } from './photo.js';
 import { faceTex, hairTex } from './portrait.js';
 const C = {}, keep = (k, f) => C[k] || (C[k] = f());
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -30,13 +31,15 @@ const UNIT = {
   tapd: () => lathe([[0, 0], [.48, 0], [.5, .04], [.33, .98], [.32, 1], [0, 1]], 28).translate(0, -.5, 0), trunk: () => { const g = lathe([[0, 0], [.56, 0], [.42, .07], [.31, .25], [.27, .6], [.24, 1], [0, 1]], 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + Math.sin(a * 5 + p.getY(i) * 3) * .1 * (1.3 - p.getY(i)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return g.translate(0, -.5, 0); },
 };
 // 크기에 맞춰 만든 도형과, 그대로 늘려 쓰는 도형을 하나의 함수로
+// 둥근 기둥도 실제 길이대로 무늬를 감는다
+const uvRound = (g, w) => { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = Math.max(1, Math.round(Math.PI * w * 2) / 2); if (w < .1) return g; for (let i = 0; i < p.count; i++) Math.abs(n.getY(i)) > .93 ? u.setXY(i, p.getX(i), p.getZ(i)) : u.setXY(i, u.getX(i) * c, p.getY(i)); return g; };
 export function shape(s, z) {
   if (typeof s === 'object') return keep('L' + s.id + ':' + z, () => s.f().scale(...z));
   const [w, h, d] = z, m = new THREE.Matrix4(), big = Math.max(w, h, d); // 작은 부품은 면을 줄인다
   if (s === 'box') { const r = Math.min(.045, Math.min(w, h, d) * .28); return keep('b' + z, () => uvBox(Math.min(w, h, d) < .045 || big < .12 ? new THREE.BoxGeometry(w, h, d).toNonIndexed() : new RoundedBoxGeometry(w, h, d, big > 1.2 ? 2 : 1, r))); }
-  if (s === 'cyl') { const b = Math.min(.035, h * .25, w * .12), n = w > 1.5 ? 44 : w < .12 ? 8 : w < .5 ? 16 : 26; return keep('c' + z, () => lathe([[0, h / 2], [w / 2 - b, h / 2], [w / 2 - b * .3, h / 2 - b * .3], [w / 2, h / 2 - b], [w / 2, b - h / 2], [w / 2 - b * .3, b * .3 - h / 2], [w / 2 - b, -h / 2], [0, -h / 2]].reverse(), n).scale(1, 1, d / w)); }
+  if (s === 'cyl') { const b = Math.min(.035, h * .25, w * .12), n = w > 1.5 ? 44 : w < .12 ? 8 : w < .5 ? 16 : 26; return keep('c' + z, () => uvRound(lathe([[0, h / 2], [w / 2 - b, h / 2], [w / 2 - b * .3, h / 2 - b * .3], [w / 2, h / 2 - b], [w / 2, b - h / 2], [w / 2 - b * .3, b * .3 - h / 2], [w / 2 - b, -h / 2], [0, -h / 2]].reverse(), n).scale(1, 1, d / w), w)); }
   if (s === 'cap') return keep('k' + z, () => new THREE.CapsuleGeometry(w / 2, Math.max(.001, h - w), w < .06 ? 2 : w < .16 ? 4 : 7, w < .06 ? 6 : w < .16 ? 12 : 18).scale(1, 1, d / w));
-  const k = s === 'tap' ? 'tapd' : s === 'sph' ? (big < .14 ? 'sphS' : big < .5 ? 'sphM' : s) : (s === 'tor' || s === 'thin') && big < .9 ? s + 'S' : s, u = keep(k, UNIT[k]); return keep(k + z, () => { const g = u.clone().applyMatrix4(m.makeScale(w, h, d)); if (k === 'pyr' || k === 'roof') uvBox(g); return g; });
+  const k = s === 'tap' ? 'tapd' : s === 'sph' ? (big < .14 ? 'sphS' : big < .5 ? 'sphM' : s) : (s === 'tor' || s === 'thin') && big < .9 ? s + 'S' : s, u = keep(k, UNIT[k]); return keep(k + z, () => { const g = u.clone().applyMatrix4(m.makeScale(w, h, d)); if (k === 'pyr' || k === 'roof') uvBox(g); else if (k === 'tapd' || k === 'con' || k === 'trunk') uvRound(g, w); return g; });
 }
 
 // ---------- 질감 ----------
@@ -70,6 +73,7 @@ export function material(tok, o, def = 'matte') {
   let [k, c] = tok.includes('|') ? tok.split('|') : [def, tok]; const who = k.startsWith('face@') && k.slice(5); if (who) { k = 'face'; c = '#ffffff'; }
   let col = c === '*' ? o.color : k === 'skin' || k === 'face' || k === 'eye' || k === 'glow' || k === 'sign' ? c : mute(c), { b, ...x } = KIND[k], m = new THREE.MeshStandardMaterial({ color: col, transparent: o.opacity < 1, opacity: o.opacity, ...x });
   const k0 = k; if (who) m.map = faceTex(who); else if (k === 'hair' || k === 'scalp') { m.map = hairTex(k === 'scalp'); m.color.multiplyScalar(1.55); } if (k === 'water') { m.roughness = .12; m.userData.water = 1; } else if (k === 'glow' || k === 'sign') { m.emissive.set(col); m.emissiveIntensity = 1; } else if (T[k = { coat: 'fur', hide: 'scale', fold: 'wear', scaly: 'fine' }[k] || k]) { m.map = T[k](); const q = relief(k); m.normalMap = q.n; m.normalScale.setScalar(Math.min(1.5, .28 + b * .32)); m.roughnessMap = q.r; m.roughness = Math.min(1, m.roughness * 1.12); }
+  if (PHOTO.has(k)) wearPhoto(m, k);
   return enhance(m, k0);
 }
 // 같은 재질의 부품을 한 덩어리로 합쳐 그리는 횟수를 줄인다
