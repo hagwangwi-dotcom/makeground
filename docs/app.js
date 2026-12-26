@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { PICS } from './people-pics.js';
 import { MODELS, CATS, build, dispose, pose, recolor } from './models.js';
 import { waterTex, groundTex, groundRelief, shape } from './shapes.js';
 import { U, enhance, createPost } from './look.js';
@@ -289,7 +290,7 @@ function shelf() {
 }
 function makeThumbs() {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new THREE.Scene(), c = new THREE.PerspectiveCamera(28, 1, .1, 100), l = new THREE.DirectionalLight('#fff', 2.6); r.setSize(160, 160); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .74; l.position.set(3, 6, 5); { const g = new THREE.PMREMGenerator(r), q = new THREE.Scene(); q.background = new THREE.Color('#dfeaf2'); q.add(new THREE.Mesh(new THREE.PlaneGeometry(6, 6).translate(0, 2, 6).rotateY(.6), new THREE.MeshBasicMaterial({ color: '#ffffff', side: 2 })), new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-1.57).translate(0, -4, 0), new THREE.MeshBasicMaterial({ color: '#7d7a70' }))); s.environment = g.fromScene(q).texture; } s.add(l, new THREE.HemisphereLight('#fff', '#99a', .7));
-  for (const k in MODELS) { if (MODELS[k].photo) { thumbs[k] = new URL('./people/' + k + '-t.webp', import.meta.url).href; continue; } const g = build(fixObj({ kind: k })); g.traverse(m => { if (m.isLight) m.visible = false; }); s.add(g); const b = new THREE.Box3().setFromObject(g), m = b.getCenter(V()), R0 = b.getSize(V()).length() / 2; c.position.copy(m).add(V(.55, .42, 1).normalize().multiplyScalar(R0 / Math.sin(14 * R) * .92)); c.lookAt(m); r.render(s, c); thumbs[k] = r.domElement.toDataURL(); s.remove(g); dispose(g); }
+  for (const k in MODELS) { if (MODELS[k].photo) { thumbs[k] = PICS[k]; continue; } const g = build(fixObj({ kind: k })); g.traverse(m => { if (m.isLight) m.visible = false; }); s.add(g); const b = new THREE.Box3().setFromObject(g), m = b.getCenter(V()), R0 = b.getSize(V()).length() / 2; c.position.copy(m).add(V(.55, .42, 1).normalize().multiplyScalar(R0 / Math.sin(14 * R) * .92)); c.lookAt(m); r.render(s, c); thumbs[k] = r.domElement.toDataURL(); s.remove(g); dispose(g); }
   r.dispose(); r.forceContextLoss();
 }
 
