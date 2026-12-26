@@ -6,8 +6,9 @@ export class ServerNet {
   key(c, v) { try { if (v) localStorage.setItem('ttukttak-key-' + c, v); return localStorage.getItem('ttukttak-key-' + c); } catch { return this.k = v || this.k; } }
   async create(code, title, parts) { const r = await fetch('/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, title, parts: [...parts] }) }); if (!r.ok) throw err(r.status === 409 ? 'taken' : 'fail'); this.key(code, (await r.json()).key); }
   join(code, h) { this.code = code; this.h = h; this.open = true; return new Promise((ok, no) => { this.ok = ok; this.no = no; this.dial(); }); }
+  sock() { return new WebSocket(this.url); }
   dial() {
-    const ws = this.ws = new WebSocket(this.url); const late = setTimeout(() => ws.close(), 10000);
+    const ws = this.ws = this.sock(); const late = setTimeout(() => ws.close(), this.late || 10000);
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', code: this.code, key: this.key(this.code) }));
     ws.onmessage = e => { const m = JSON.parse(e.data), h = this.h;
       if (m.t === 'err') { clearTimeout(late); this.open = false; this.no?.(err(m.e)); this.no = this.ok = null; ws.close(); }
