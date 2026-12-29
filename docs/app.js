@@ -689,6 +689,8 @@ mapC.onclick = e => { if (!playing?.run || pl.ride) return; const b = mapC.getBo
 // ---------- 단추와 키보드 ----------
 $('play').onclick = () => play(); $('off').onclick = alight; $('vr').onclick = () => goXR('vr'); $('ar').onclick = () => goXR('ar'); $('xout').onclick = leaveXR; $('stop').onclick = stop; $('restart').onclick = () => { enter(Math.min(si, P.scenes.length - 1), 0); cv.focus(); }; $('save').onclick = save; $('works').onclick = works; $('undo').onclick = () => step(-1); $('redo').onclick = () => step(1);
 $('full').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { toast('여기서는 전체 화면을 쓸 수 없어요'); } };
+// 좁은 화면에서 감춘 단추를 모아 보여 준다
+$('menu').onclick = () => { const d = $('dlg'), B = (id, t) => el('button', { className: 'card', textContent: t || $(id).textContent, onclick: () => { d.close(); $(id).click(); } }); d.onclose = null; d.replaceChildren(head('메뉴', () => d.close()), el('div', { className: 'cards' }, B('works'), B('save'), B('help'), B('fb', $('fb').textContent === '의견' && '의견 보내기'), B('bare', $('bare').ariaLabel))); if (!d.open) d.showModal(); };
 $('title').oninput = e => P.title = e.target.value; $('title').onchange = () => commit(false); $('find').oninput = shelf; $('panelBtn').onclick = () => { $('panel').classList.add('show'); render(); if (sel) requestAnimationFrame(() => requestAnimationFrame(() => fitIfAway(sel))); };
 const ZOOM = { Equal: -.45, NumpadAdd: -.45, Minus: .45, NumpadSubtract: .45 }, NUDGE = { ArrowLeft: [-1, 0, 0], ArrowRight: [1, 0, 0], ArrowUp: [0, 0, -1], ArrowDown: [0, 0, 1], PageUp: [0, 1, 0], PageDown: [0, -1, 0] };
 addEventListener('keydown', e => {
